@@ -1,0 +1,67 @@
+# 0001 — LMS master plan
+
+Status: Phase 1 done and browser-verified 2026-12-08 (uncommitted); Phase 2 next
+Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
+
+## Goal
+
+One Next.js app for a Sri Lankan tuition class: a public free-materials hub,
+a student area (`/dashboard`) gated by monthly class cards, and a teacher
+area (`/admin`). Built in four phases; each phase is verified before the next.
+
+## Decisions
+
+| ID | Decision | Why |
+|----|----------|-----|
+| D-1 | Next.js 16 (App Router, `src/`, `proxy.ts` instead of `middleware.ts`) | Spec asks for 15+; 16 is current and renames middleware to proxy. |
+| D-2 | MongoDB + Mongoose for app models; Better Auth uses the native driver through `mongodbAdapter` on the same connection | One connection pool; auth collections stay Better Auth's own. |
+| D-3 | Auth collections are prefixed `auth_*` (`auth_user`, `auth_session`, `auth_account`, `auth_verification`) | Keeps them apart from app collections, same as Gannago/SalonPass. |
+| D-4 | Sign-in with **email or mobile + password**. Mobile (Sri Lankan, stored E.164 `+947XXXXXXXX` in `auth_user.phoneNumber`, unique) is required at sign-up, email optional; with no email we store a placeholder `<digits>@phone.lms.invalid` because Better Auth needs one. A mobile login is resolved to the account's email in the sign-in action. `phoneNumber` is **our own field**, not Better Auth's `phoneNumber` plugin: that plugin refuses any number that was not OTP-verified, and there is no SMS gateway yet. Users cannot change it through `/update-user`. When OTP arrives (Q-2), switch to the plugin; the field name already matches. | Many students have no email but all have a phone. |
+| D-5 | `role` (`STUDENT`/`ADMIN`) and `studentCode` are server-set fields (`input: false`). The first admin is promoted with `npm run auth:set-role`. | A sign-up form must never be able to choose its role. |
+| D-6 | `studentCode` = `STU-<examYear>-<seq>` (3+ digits, per exam year), from an atomic `$inc` on a `counters` collection inside the user-create hook. Admins get none. | Matches the spec example `STU-2026-001`; no race on concurrent sign-ups. |
+| D-7 | `cacheComponents` off; pages that touch the DB are dynamic. | Almost every page reads the session; Docker builds on Dokploy cannot reach the DB. |
+| D-8 | Access checks happen three times: `proxy.ts` (cookie present → fast redirect), the area layout (`requireRole`), and every server action / route handler (`requireRole` again). | The proxy is only a UI gate; the spec forbids relying on it alone. |
+| D-9 | Fonts: Inter + Noto Sans Sinhala via `next/font`, Sinhala listed second in the stack so Latin glyphs come from Inter. UI copy is English for now; Sinhala UI is a later decision. | Spec typography; i18n not asked for yet. |
+| D-10 | Local dev DB: `npm run db:dev` (single-node replica set on port **27128**, data in `.data/`), app on port **4500**. | Free ports next to SalonPass (4100/27118) and RouteMate (4200/4300); a replica set allows transactions (payment approval in Phase 2). |
+| D-11 | Money is stored in **LKR rupees as integers** (`monthlyFee: 2500`). | No cents in tuition fees; PayHere takes `amount` as a 2-dp string, formatted at the edge. |
+| D-12 | Month keys are `YYYY-MM` strings in Asia/Colombo time. | Spec format; "this month" must not flip at UTC midnight. |
+
+## Phase 1 — setup, auth, layouts
+
+| Slice | What | Done when |
+|-------|------|-----------|
+| ✅ 1.1 | Scaffold, Tailwind v4 + shadcn-style UI kit, fonts, theme tokens | `npm run build` passes |
+| ✅ 1.2 | Mongo connection, dev DB script, Better Auth with custom fields, `studentCode` counter, `auth:set-role` script | Sign-up creates a user with `role: STUDENT` and a code |
+| ✅ 1.3 | `/login`, `/register` (email-or-mobile + password, school, district, exam year) | Both work in the browser; errors shown inline |
+| ✅ 1.4 | `proxy.ts` + `requireRole`; `/dashboard` and `/admin` layouts with nav (bottom tab bar on mobile, sidebar on desktop), sign-out; role-based landing | A student cannot open `/admin`; an admin landing goes to `/admin` |
+| ✅ 1.5 | Public home `/` (hero, schedule, free materials from `Material` where `visibility: PUBLIC`) and `/materials` archive with type/year filter | Renders with an empty DB and with seeded materials |
+
+Extra in Phase 1: `/admin/students` (list + search by name, email, mobile, code) and `npm run seed:demo` (3 batches, 7 public materials).
+
+## Phase 2 — batches, materials, cards and payments
+
+- 2.1 R2 helper (`src/lib/r2.ts`): public put, private put, 5-min presigned GET, presigned PUT for browser uploads.
+- 2.2 Admin batches CRUD.
+- 2.3 Admin material uploader (PUBLIC → public bucket; PAID → private bucket + batch + month).
+- 2.4 `StudentCard` + `Payment` models; `grantCard()` service shared by slip approval, cash marking and (later) PayHere.
+- 2.5 Student slip upload (`browser-image-compression`, 1600px / 0.8 MB) and payments history.
+- 2.6 Admin slip approval queue (approve / reject with reason) and cash marking (search by name, email, phone, code).
+- 2.7 Student classes view with lock state; `/api/files/[id]` gate that checks an ACTIVE card before presigning.
+
+## Phase 3 — MCQ engine and essay marking
+
+- 3.1 Exam model + admin MCQ builder (image per question, 4–5 options, explanation, timer).
+- 3.2 Student timed MCQ player (server-held start time, server-side grading, review screen).
+- 3.3 Essay paper creator + student multi-photo uploader (camera/gallery, compression).
+- 3.4 Admin marking: queue filter, zoom/rotate viewer, marks + feedback + corrected images.
+
+## Phase 4 — PayHere and polish
+
+- 4.1 Checkout initiation (server builds the hash), `/api/webhooks/payhere` with `md5sig` check, `status_code === 2` → `grantCard()`.
+- 4.2 Dashboard analytics, empty states, SEO, Dockerfile for Dokploy.
+
+## Open questions
+
+- Q-1 Teacher/institute name, subject, photo and class schedule for the home page (placeholder copy for now).
+- Q-2 SMS gateway for OTP (none wired; codes go to the server log).
+- Q-3 Should a card be per batch + month only, or can one payment cover several months?

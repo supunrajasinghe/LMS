@@ -1,0 +1,24 @@
+/** Creates auth + app indexes. `npm run db:indexes` */
+import { config } from "dotenv";
+config({ path: ".env.local" });
+config();
+
+import mongoose from "mongoose";
+import { ensureAuthIndexes } from "../src/lib/db/indexes";
+import { Batch } from "../src/models/Batch";
+import { Material } from "../src/models/Material";
+
+async function main() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is not set (.env.local)");
+  await mongoose.connect(uri);
+  await ensureAuthIndexes(mongoose.connection.getClient().db());
+  await Promise.all([Batch.syncIndexes(), Material.syncIndexes()]);
+  console.log("Indexes ready.");
+  await mongoose.disconnect();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
