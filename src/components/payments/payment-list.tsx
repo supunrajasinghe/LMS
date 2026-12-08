@@ -24,7 +24,7 @@ export function StudentPaymentList({ payments }: { payments: PaymentRow[] }) {
               <p className="font-medium">{monthLabel(p.month)}</p>
               <p className="truncate text-sm text-muted-foreground">{p.batchTitle}</p>
             </div>
-            <StatusBadge status={p.status} />
+            <StatusBadge status={p.refundedAt ? "REFUNDED" : p.status} />
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <span>{formatLkr(p.amount)}</span>
@@ -34,6 +34,9 @@ export function StudentPaymentList({ payments }: { payments: PaymentRow[] }) {
               <a href={`/api/files/slip/${p.id}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">View slip</a>
             )}
           </div>
+          {p.refundedAt && p.refundNote && (
+            <p className="mt-2 rounded-md bg-muted px-2.5 py-1.5 text-sm text-muted-foreground">Refunded: {p.refundNote}</p>
+          )}
           {p.status === "REJECTED" && p.rejectionReason && (
             <p className="mt-2 rounded-md bg-destructive/5 px-2.5 py-1.5 text-sm text-destructive">{p.rejectionReason}</p>
           )}

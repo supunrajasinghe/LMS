@@ -6,6 +6,8 @@ const STYLES: Record<string, { label: string; className: string }> = {
   PENDING: { label: "Waiting for approval", className: "bg-highlight/25 text-highlight-foreground" },
   REJECTED: { label: "Rejected", className: "bg-destructive/10 text-destructive" },
   EXPIRED: { label: "Expired", className: "bg-muted text-muted-foreground" },
+  REFUNDED: { label: "Refunded", className: "bg-muted text-muted-foreground" },
+  REVOKED: { label: "Revoked", className: "bg-destructive/10 text-destructive" },
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

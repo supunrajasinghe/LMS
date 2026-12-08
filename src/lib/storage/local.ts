@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PRIVATE_URL_TTL_SECONDS, UPLOAD_URL_TTL_SECONDS, type Bucket, type StorageDriver } from "./types";
 
@@ -95,6 +95,23 @@ export function createLocalDriver(appUrl: string): StorageDriver {
       const file = localPath(bucket, key);
       await rm(file, { force: true });
       await rm(`${file}.meta.json`, { force: true });
+    },
+    async *list(bucket, prefix) {
+      const base = path.join(ROOT, bucket);
+      const start = path.join(base, prefix);
+      let entries: string[];
+      try {
+        entries = (await readdir(start, { recursive: true })) as string[];
+      } catch {
+        return;
+      }
+      for (const rel of entries) {
+        if (rel.endsWith(".meta.json")) continue;
+        const full = path.join(start, rel);
+        const s = await stat(full).catch(() => null);
+        if (!s?.isFile()) continue;
+        yield { key: path.relative(base, full).split(path.sep).join("/"), size: s.size, lastModified: s.mtime };
+      }
     },
     publicUrl(key) {
       return `${appUrl}/api/storage/public/${key.split("/").map(encodeURIComponent).join("/")}`;

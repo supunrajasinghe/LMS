@@ -9,7 +9,10 @@ import {
   approvePayment,
   CardError,
   markCashPayment,
+  refundPayment,
   rejectPayment,
+  restoreCard,
+  revokeCard,
   submitSlipPayment,
 } from "./service";
 
@@ -91,4 +94,30 @@ export async function markCashAction(_prev: ActionState, form: FormData): Promis
   }
   revalidatePath("/admin", "layout");
   return { ok: true, id: paymentId, message: "Marked as paid in cash. The card is active.", values: { batchId: values.batchId, month: values.month } };
+}
+
+/* ---------- admin: revoke / restore / refund (D-22) ---------- */
+
+async function adminRun(fn: (adminId: string) => Promise<unknown>): Promise<{ error?: string }> {
+  const admin = await assertRole("ADMIN");
+  try {
+    await fn(admin.id);
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/admin", "layout");
+  revalidatePath("/dashboard", "layout");
+  return {};
+}
+
+export async function revokeCardAction(cardId: string, note: string) {
+  return adminRun((adminId) => revokeCard(cardId, adminId, note));
+}
+
+export async function restoreCardAction(cardId: string) {
+  return adminRun(() => restoreCard(cardId));
+}
+
+export async function refundPaymentAction(paymentId: string, note: string) {
+  return adminRun((adminId) => refundPayment(paymentId, adminId, note));
 }

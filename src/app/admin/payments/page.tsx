@@ -66,12 +66,17 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
             {history.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{p.student?.name} <span className="font-mono text-xs text-muted-foreground">{p.student?.studentCode}</span></p>
+                  <p className="font-medium">
+                    <Link href={`/admin/students/${p.student?.id}`} className="hover:underline">{p.student?.name}</Link>{" "}
+                    <span className="font-mono text-xs text-muted-foreground">{p.student?.studentCode}</span>
+                  </p>
                   <p className="text-muted-foreground">{p.batchTitle} · {monthLabel(p.month, "short")} · {METHOD_LABELS[p.method]}</p>
                   {p.rejectionReason && <p className="text-xs text-destructive">{p.rejectionReason}</p>}
+                  {p.notes && <p className="text-xs text-highlight-foreground">{p.notes}</p>}
+                  {p.refundNote && <p className="text-xs text-muted-foreground">Refunded: {p.refundNote}</p>}
                 </div>
                 <span className="tabular-nums">{formatLkr(p.amount)}</span>
-                <StatusBadge status={p.status} />
+                <StatusBadge status={p.refundedAt ? "REFUNDED" : p.status} />
                 <span className="w-14 text-right text-xs text-muted-foreground">{p.verifiedAt ? dateFmt.format(p.verifiedAt) : ""}</span>
               </li>
             ))}

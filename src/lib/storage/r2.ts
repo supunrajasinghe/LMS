@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
   S3Client,
@@ -78,6 +79,18 @@ export function createR2Driver(config: R2Config): StorageDriver {
     },
     async delete(bucket, key) {
       await client.send(new DeleteObjectCommand({ Bucket: bucketName(bucket), Key: key }));
+    },
+    async *list(bucket, prefix) {
+      let token: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectsV2Command({ Bucket: bucketName(bucket), Prefix: prefix, ContinuationToken: token }),
+        );
+        for (const o of page.Contents ?? []) {
+          if (o.Key) yield { key: o.Key, size: o.Size ?? 0, lastModified: o.LastModified ?? new Date(0) };
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
     },
     publicUrl(key) {
       return `${config.publicBaseUrl.replace(/\/$/, "")}/${encodeKey(key)}`;

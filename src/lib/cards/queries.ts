@@ -21,6 +21,8 @@ export type PaymentRow = {
   notes: string | null;
   createdAt: Date;
   verifiedAt: Date | null;
+  refundedAt: Date | null;
+  refundNote: string | null;
   student?: { id: string; name: string; studentCode: string | null; phoneNumber: string | null };
 };
 
@@ -42,6 +44,8 @@ type PaymentLean = {
   notes?: string | null;
   createdAt: Date;
   verifiedAt?: Date | null;
+  refundedAt?: Date | null;
+  refundNote?: string | null;
 };
 
 function toRow(p: PaymentLean, titles: Map<string, string>): PaymentRow {
@@ -58,6 +62,8 @@ function toRow(p: PaymentLean, titles: Map<string, string>): PaymentRow {
     notes: p.notes ?? null,
     createdAt: p.createdAt,
     verifiedAt: p.verifiedAt ?? null,
+    refundedAt: p.refundedAt ?? null,
+    refundNote: p.refundNote ?? null,
   };
 }
 
@@ -133,7 +139,7 @@ export async function adminPaymentStats(month: string) {
     StudentCard.countDocuments({ month, status: "ACTIVE" }),
     Payment.countDocuments({ status: "PENDING", method: "BANK_SLIP" }),
     Payment.aggregate<{ total: number }>([
-      { $match: { status: "COMPLETED", verifiedAt: { $gte: start, $lt: end } } },
+      { $match: { status: "COMPLETED", refundedAt: null, verifiedAt: { $gte: start, $lt: end } } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
     Submission.countDocuments({ status: "SUBMITTED" }),
@@ -150,7 +156,7 @@ export async function revenueByMonth(lastMonth: string, count = 6): Promise<Mont
   const { start } = monthRange(months[0]);
   const { end } = monthRange(lastMonth);
   const rows = await Payment.aggregate<{ _id: { month: string; method: PaymentMethod }; total: number }>([
-    { $match: { status: "COMPLETED", verifiedAt: { $gte: start, $lt: end } } },
+    { $match: { status: "COMPLETED", refundedAt: null, verifiedAt: { $gte: start, $lt: end } } },
     {
       $group: {
         _id: { month: { $dateToString: { date: "$verifiedAt", format: "%Y-%m", timezone: "Asia/Colombo" } }, method: "$method" },

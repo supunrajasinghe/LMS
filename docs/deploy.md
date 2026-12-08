@@ -18,8 +18,10 @@ Plan 0001 D-6, D-21. The repo's `Dockerfile` builds a Next.js standalone server
   PAYHERE_MERCHANT_ID / PAYHERE_MERCHANT_SECRET / PAYHERE_MODE   # optional, docs/payments.md
   ```
 - **Domain:** container port 4500, HTTPS on.
-- **Volume:** only if R2 is not set: mount a volume at `/app/.data` (the local storage driver
-  writes there). Use R2 in production.
+- **Volume:** only if R2 is not set: set `STORAGE_DRIVER=local` (production refuses to start
+  storage without R2 otherwise) and mount a volume at `/app/.data`. Use R2 in production.
+- **Unused uploads:** Overview → *Storage* lists uploads older than 24 h that no record uses and
+  deletes them on request (D-23).
 
 ## First deploy
 

@@ -157,3 +157,61 @@ export async function markCashPayment(input: {
     return String(payment._id);
   });
 }
+
+/* ---------- admin: revoke / restore / refund (D-22) ---------- */
+
+function cleanNote(note: string): string {
+  const n = note.trim().slice(0, 300);
+  if (n.length < 3) throw new CardError("Write a short reason.");
+  return n;
+}
+
+/** ACTIVE → EXPIRED. The payment is untouched; restoreCard() undoes it. */
+export async function revokeCard(cardId: string, adminId: string, note: string) {
+  const why = cleanNote(note);
+  await connectDb();
+  const res = await StudentCard.updateOne(
+    { _id: oid(cardId), status: "ACTIVE" },
+    { $set: { status: "EXPIRED", revokedAt: new Date(), revokedBy: oid(adminId), revokeNote: why } },
+  );
+  if (res.matchedCount === 0) throw new CardError("This card is not active any more.");
+}
+
+/** EXPIRED → ACTIVE, only while the payment behind it is still COMPLETED and not refunded. */
+export async function restoreCard(cardId: string) {
+  return inTransaction(async (s) => {
+    const card = await StudentCard.findOne({ _id: oid(cardId), status: "EXPIRED" }).session(s).lean();
+    if (!card) throw new CardError("Only a revoked card can be restored.");
+    const paid = card.paymentId
+      ? await Payment.exists({ _id: card.paymentId, status: "COMPLETED", refundedAt: null }).session(s)
+      : null;
+    if (!paid) throw new CardError("The payment for this card was refunded or charged back. Take a new payment instead.");
+    await StudentCard.updateOne(
+      { _id: card._id },
+      { $set: { status: "ACTIVE" }, $unset: { revokedAt: 1, revokedBy: 1, revokeNote: 1 } },
+      { session: s },
+    );
+  });
+}
+
+/**
+ * Records money given back (cash or through PayHere's dashboard). The payment
+ * stays COMPLETED for the record, leaves revenue, and the card it paid for is revoked.
+ */
+export async function refundPayment(paymentId: string, adminId: string, note: string) {
+  const why = cleanNote(note);
+  return inTransaction(async (s) => {
+    const now = new Date();
+    const payment = await Payment.findOneAndUpdate(
+      { _id: oid(paymentId), status: "COMPLETED", refundedAt: null },
+      { $set: { refundedAt: now, refundedBy: oid(adminId), refundNote: why } },
+      { new: true, session: s },
+    );
+    if (!payment) throw new CardError("Only a paid, not yet refunded payment can be refunded.");
+    await StudentCard.updateOne(
+      { studentId: payment.studentId, batchId: payment.batchId, month: payment.month, paymentId: payment._id, status: "ACTIVE" },
+      { $set: { status: "EXPIRED", revokedAt: now, revokedBy: oid(adminId), revokeNote: `Refunded: ${why}` } },
+      { session: s },
+    );
+  });
+}

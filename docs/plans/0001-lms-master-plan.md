@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–4 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do)
+Status: Phases 1–5 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -34,6 +34,8 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-19 | PayHere is off until `PAYHERE_MERCHANT_ID` and `PAYHERE_MERCHANT_SECRET` are set (`PAYHERE_MODE` picks sandbox/live). Checkout records a PENDING `PAYHERE` payment only; the card is untouched until the notify. Online attempts that never complete are hidden from history. | The app ships before a live merchant exists; abandoned checkouts must not block slips or clutter the lists. |
 | D-20 | Only the server-to-server notify completes a PayHere payment: md5sig + our merchant id + the order's exact amount and LKR. `2` → COMPLETED + `grantCard()` in one transaction (a waiting slip for that month is closed); `-1/-2` → REJECTED; `-3` → REJECTED and the card it paid for EXPIRED. A second payment for an ACTIVE month is kept and flagged for refund. | The return URL is browser-controlled; a forged or replayed notify must not unlock anything. |
 | D-21 | Production image: Dockerfile with node:22-slim standalone, port 4500, `/api/health` (pings MongoDB), no DB or secrets at build time. `eslint` stays on 9 and `@types/node` on 22 so `npm ci` in the image accepts the peer ranges. | Dokploy builds from the Dockerfile; `npm ci` in the image is stricter than local npm. |
+| D-22 | Teachers can revoke a card (ACTIVE → EXPIRED, reason kept) and restore it only while its payment is COMPLETED and not refunded. "Mark refunded" keeps the payment COMPLETED for the record, sets `refundedAt/By/Note`, removes it from revenue and revokes the card it paid for. Money is returned outside the app (cash or PayHere dashboard). | Status values stay as the spec defines them; the record shows what happened and the books stay right. |
+| D-23 | Unused uploads are cleared by hand from *Overview → Storage* (`/admin/storage`): it lists objects under the upload prefixes older than 24 h that no record references, and deletes them (re-checked at delete time, at most 1000 per run). No cron. | Uploads land before their form is saved; 24 h keeps open forms safe; the runtime image has no scripts and Dokploy runs no crons. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -75,12 +77,12 @@ Phase 3 known gaps: no orphan sweep for abandoned question pictures or answer ph
 
 Phase 4 still to do (owner): sandbox payment end to end on a public URL, then the live merchant (docs/payments.md "Going live"); no in-app refund button.
 
-## Phase 5 — teacher tools and cleanup (planned 2026-12-08, not started)
+## Phase 5 — teacher tools and cleanup (built 2026-12-08)
 
-- 5.1 Student profile `/admin/students/[id]` (rows in the Students table link to it): details, cards by batch × month, payments, exam results.
-- 5.2 Revoke a card (ACTIVE → EXPIRED with a note) and restore it only while its payment is COMPLETED; "Mark refunded" on a payment (`refundedAt`, `refundedBy`, `refundNote`), which revokes the card that payment paid for and drops it from revenue. Needed for PayHere double payments and chargebacks handled outside the app.
-- 5.3 Orphan upload sweep: `npm run storage:sweep` (dry run by default, `--delete` to remove) lists objects under the upload prefixes (`slips/`, `answers/`, `materials/`, `exams/`, `corrected/`) older than 24 h that no record points at. Needs a `list(bucket, prefix)` method on both storage drivers.
-- 5.4 Small fixes: the essay "Send N page(s) again" button stays disabled until the pages change.
+- ✅ 5.1 Student profile `/admin/students/[id]` (rows in the Students table link to it): details, cards by batch × month, payments, exam results.
+- ✅ 5.2 Revoke a card (ACTIVE → EXPIRED with a note) and restore it only while its payment is COMPLETED; "Mark refunded" on a payment (`refundedAt`, `refundedBy`, `refundNote`), which revokes the card that payment paid for and drops it from revenue. Needed for PayHere double payments and chargebacks handled outside the app.
+- ✅ 5.3 Unused-upload sweep at `/admin/storage` (D-23; a page, not a script, because the storage drivers are server-only and the image has no scripts), using a new `list(bucket, prefix)` on both drivers.
+- ✅ 5.4 Small fixes: the essay "Send N page(s) again" button stays disabled until the pages change.
 
 Not in Phase 5: PDF answer uploads, SMS OTP (Q-2), multi-month payments (Q-3).
 

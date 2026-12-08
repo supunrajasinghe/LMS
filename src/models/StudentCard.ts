@@ -16,6 +16,10 @@ const studentCardSchema = new Schema(
     status: { type: String, enum: CARD_STATUSES, required: true },
     paymentId: { type: Schema.Types.ObjectId, ref: "Payment" },
     activatedAt: { type: Date },
+    /** Teacher revoked access (D-22); cleared when restored. */
+    revokedAt: { type: Date },
+    revokedBy: { type: Schema.Types.ObjectId },
+    revokeNote: { type: String, maxlength: 300 },
   },
   { timestamps: true, collection: "student_cards" },
 );

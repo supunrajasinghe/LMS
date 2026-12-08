@@ -43,6 +43,9 @@ export default async function AdminHome() {
         </div>
         <StudentsTable students={recent} />
       </section>
+      <p className="mt-8 text-sm text-muted-foreground">
+        <Link href="/admin/storage" className="hover:text-foreground hover:underline">Storage — clear out unused uploads</Link>
+      </p>
     </>
   );
 }

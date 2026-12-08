@@ -29,6 +29,10 @@ const paymentSchema = new Schema(
     verifiedAt: { type: Date },
     notes: { type: String, maxlength: 500 },
     rejectionReason: { type: String, maxlength: 300 },
+    /** Money given back (D-22): the payment stays COMPLETED but leaves revenue and its card is revoked. */
+    refundedAt: { type: Date },
+    refundedBy: { type: Schema.Types.ObjectId },
+    refundNote: { type: String, maxlength: 300 },
   },
   { timestamps: true, collection: "payments" },
 );

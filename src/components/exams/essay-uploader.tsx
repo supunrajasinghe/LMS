@@ -64,6 +64,9 @@ export function EssayUploader({ examId, submissionId, savedKeys }: { examId: str
 
   const busy = photos.some((p) => !p.key && !p.error);
   const ready = photos.filter((p) => p.key);
+  // Already sent and nothing changed since: no point sending the same pages again.
+  const unchanged =
+    submissionId !== null && ready.length === savedKeys.length && ready.every((p, i) => p.key === savedKeys[i]) && photos.length === ready.length;
 
   function send() {
     start(async () => {
@@ -106,8 +109,13 @@ export function EssayUploader({ examId, submissionId, savedKeys }: { examId: str
         <Button type="button" variant="outline" className="h-11" onClick={() => gallery.current?.click()} disabled={photos.length >= MAX_ANSWER_PHOTOS}><ImagePlus /> From gallery</Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">One photo per page, in order. Photos are made smaller on your phone before upload.</p>
-      <Button className="mt-4 h-11 w-full" onClick={send} disabled={sending || busy || ready.length === 0}>
-        {sending || busy ? <Loader2 className="animate-spin" /> : <Send />} {busy ? "Uploading…" : submissionId ? `Send ${ready.length} page(s) again` : `Send ${ready.length} page(s)`}
+      <Button className="mt-4 h-11 w-full" onClick={send} disabled={sending || busy || ready.length === 0 || unchanged}>
+        {sending || busy ? <Loader2 className="animate-spin" /> : <Send />}{" "}
+        {busy
+          ? "Uploading…"
+          : unchanged
+            ? "Sent — change a page to send again"
+            : `Send ${ready.length} ${ready.length === 1 ? "page" : "pages"}${submissionId ? " again" : ""}`}
       </Button>
     </div>
   );

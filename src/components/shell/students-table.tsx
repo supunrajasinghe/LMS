@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import type { StudentRow } from "@/lib/students/queries";
 
@@ -14,7 +15,7 @@ export function StudentsTable({ students, empty = "No students yet." }: { studen
         {students.map((s) => (
           <li key={s.id} className="px-4 py-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-medium">{s.name}</p>
+              <Link href={`/admin/students/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
               <span className="font-mono text-xs text-muted-foreground">{s.studentCode}</span>
             </div>
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -40,7 +41,7 @@ export function StudentsTable({ students, empty = "No students yet." }: { studen
           {students.map((s) => (
             <tr key={s.id} className="hover:bg-muted/40">
               <td className="px-4 py-3">
-                <p className="font-medium">{s.name}</p>
+                <Link href={`/admin/students/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
                 {!isPlaceholderEmail(s.email) && <p className="text-xs text-muted-foreground">{s.email}</p>}
               </td>
               <td className="px-4 py-3 font-mono text-xs">{s.studentCode ?? "—"}</td>
