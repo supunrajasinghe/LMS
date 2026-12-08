@@ -100,7 +100,7 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
             )}
           </div>
           <div className="grid flex-1 gap-4 sm:grid-cols-2">
-            {text("teacher.name", "Name", v.teacher.name, (s) => setIn("teacher", "name", s), undefined, "Mr. K. Perera")}
+            {text("teacher.name", "Name", v.teacher.name, (s) => setIn("teacher", "name", s), undefined, "Mrs. Madhushi Abesekara")}
             {text("teacher.title", "Qualifications", v.teacher.title, (s) => setIn("teacher", "title", s), undefined, "B.A. (Hons), M.A.")}
             {text("teacher.subject", "Subject (English)", v.teacher.subject, (s) => setIn("teacher", "subject", s))}
             {text("teacher.subjectSi", "Subject (සිංහල)", v.teacher.subjectSi, (s) => setIn("teacher", "subjectSi", s), "Leave empty to hide the Sinhala line.")}

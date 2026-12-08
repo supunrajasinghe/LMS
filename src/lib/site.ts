@@ -56,7 +56,7 @@ export const siteDefaults: SiteSettings = {
   tagline: "A/L tuition, past papers and online exams in one place.",
   announcement: "2027 A/L Theory classes now enrolling",
   teacher: {
-    name: "Mr. K. Perera",
+    name: "Mrs. Madhushi Abesekara",
     title: "B.A. (Hons), M.A. — A/L Political Science",
     subject: "Political Science",
     subjectSi: "දේශපාලන විද්‍යාව",
