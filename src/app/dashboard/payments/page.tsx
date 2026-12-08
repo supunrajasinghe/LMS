@@ -8,12 +8,13 @@ import { listBatches } from "@/lib/batches/queries";
 import { listStudentPayments } from "@/lib/cards/queries";
 import { payableMonths } from "@/lib/months";
 import { payhereEnabled } from "@/lib/payhere/config";
-import { site } from "@/lib/site";
+import { getSite } from "@/lib/settings/site";
 
 export const metadata: Metadata = { title: "Payments" };
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/dashboard/payments">) {
   const user = await requireRole("STUDENT", "/dashboard/payments");
+  const site = await getSite();
   const sp = await searchParams;
   const [batches, payments] = await Promise.all([listBatches({ activeOnly: true }), listStudentPayments(user.id)]);
   const months = payableMonths();

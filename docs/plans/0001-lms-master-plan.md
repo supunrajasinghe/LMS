@@ -40,6 +40,10 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-25 | Our own codes (`otp_codes`): 6 digits, stored as an HMAC with `BETTER_AUTH_SECRET`, valid 10 min, 5 wrong tries then dead, a new code at most every 60 s; purposes `signup` and `reset`. Not Better Auth's phoneNumber plugin (D-4). | Small, testable, and fits our own `phoneNumber` field. |
 | D-26 | Sign-up needs the code sent to the mobile. The `user.create` hook consumes a verified `signup` code for that number (within 15 min), so a direct `/api/auth/sign-up/email` call cannot skip it. New users get `phoneVerifiedAt`; existing accounts are not forced to verify. | Stops anyone registering (and so blocking) someone else's number. |
 | D-27 | Forgot password by SMS at `/forgot-password`: mobile or email → code to the account's mobile → new password; every session of that user is signed out. The page answers the same whether or not the account exists: same reply, same timing (the SMS is sent after the response, its errors only logged) and one wrong-code message. | Most students have no real email (placeholder addresses), so SMS is their only way back in. |
+| D-28 | Institute details (name, tagline, teacher, photo, subject, contacts, bank account, class schedule) live in one `settings` document (`_id: "site"`) edited at `/admin/settings`. `src/lib/site.ts` keeps the defaults, used until the owner saves. Pages read it through `getSite()`, cached per request. The teacher photo goes to the public bucket under `site/`. | The owner can put in the real copy (Q-1) without a code change or a deploy. |
+| D-29 | A payment can cover 1–6 consecutive months of one batch: **one `Payment` per month**, sharing a `groupId`, each for the batch's monthly fee (no term discount). A slip group shares one slip photo and is approved or rejected as a whole. A PayHere group has one order: the first payment holds `payhereOrderId`, and the notify completes the whole group against the group total. Refunds, revokes and revenue stay per month. Every month must be free (not active, no slip waiting) or nothing is created. | Cards, the access gate, refunds and the revenue chart all keep working on one month at a time. Nothing that reads payments has to learn about ranges. |
+| D-30 | SMS notices to students, each type with its own switch in `/admin/settings` (all off by default): slip approved, slip rejected (with the reason), cash payment recorded, essay marked. One SMS per event (a slip group sends one). They are sent after the response with `after()`, so a failed SMS never blocks the teacher, and they go through the same caps and `sms_log` (purpose `notice`). English only: one GSM-7 segment instead of three or more in Unicode. | Students mostly don't open the app to check. Each SMS costs money, so the owner chooses which ones to send. |
+| D-31 | An essay answer is either up to `MAX_ANSWER_PHOTOS` photos **or** one PDF (≤ 20 MB, intent `answer-pdf`) such as a phone scan. It is stored in the same `essayImageR2Keys` list. A `.pdf` key is shown as a PDF (in the marking screen through the same file route), not an image. Corrected uploads stay images. | Some students scan with CamScanner/Google Drive and get one PDF. The submission shape and the access gate stay the same. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -98,8 +102,15 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 - [x] 6.4 Forgot password by SMS (D-27): `/forgot-password`, link from login.
 - Owner: FitSMS account + token, approved sender ID, `SMS_PROVIDER=fitsms` in Dokploy.
 
+## Phase 7 — owner tools: settings, notices, terms, PDF answers
+
+- 7.1 Editable institute details (D-28): `settings` doc, `getSite()`, `/admin/settings`, teacher photo.
+- 7.2 SMS notices (D-30): switches in settings; approve/reject/cash/marked hooks.
+- 7.3 Multi-month payments (D-29): `groupId`, month count on slip, PayHere and cash forms, grouped slip queue.
+- 7.4 PDF essay answers (D-31): `answer-pdf` intent, uploader choice, marking viewer.
+
 ## Open questions
 
-- Q-1 Teacher/institute name, subject, photo and class schedule for the home page (placeholder copy for now).
+- Q-1 Teacher/institute name, subject, photo and class schedule for the home page → editable by the owner at `/admin/settings` (D-28); placeholder until filled in.
 - Q-2 ~~SMS gateway for OTP~~ → FitSMS, Phase 6 (D-24 – D-27).
-- Q-3 Should a card be per batch + month only, or can one payment cover several months?
+- Q-3 ~~Can one payment cover several months?~~ → yes, 1–6 consecutive months, one payment row per month (D-29). Term discounts are not supported yet.

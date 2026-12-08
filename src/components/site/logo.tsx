@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { site } from "@/lib/site";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -21,11 +20,11 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ href = "/", className }: { href?: string; className?: string }) {
+export function Logo({ name, href = "/", className }: { name: string; href?: string; className?: string }) {
   return (
     <Link href={href} className={cn("flex items-center gap-2.5 font-semibold tracking-tight", className)}>
       <LogoMark />
-      <span className="text-[1.05rem]">{site.name}</span>
+      <span className="text-[1.05rem]">{name}</span>
     </Link>
   );
 }

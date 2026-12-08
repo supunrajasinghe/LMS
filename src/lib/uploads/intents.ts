@@ -13,7 +13,7 @@ export const DOC_TYPES = [
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ] as const;
 
-export type UploadIntent = "slip" | "material" | "question-image" | "exam-paper" | "answer" | "corrected";
+export type UploadIntent = "slip" | "material" | "question-image" | "exam-paper" | "answer" | "answer-pdf" | "corrected" | "site-image";
 
 export const INTENTS = {
   /** Bank slip photo: student, private bucket, compressed on the phone first. */
@@ -26,8 +26,12 @@ export const INTENTS = {
   "exam-paper": { role: "ADMIN", types: ["application/pdf", ...IMAGE_TYPES] as readonly string[], maxBytes: 30 * 1024 * 1024 },
   /** Student's answer-sheet photo, compressed on the phone first. */
   answer: { role: "STUDENT", types: IMAGE_TYPES as readonly string[], maxBytes: 3 * 1024 * 1024 },
+  /** A whole answer as one scanned PDF instead of photos (D-31). */
+  "answer-pdf": { role: "STUDENT", types: ["application/pdf"] as readonly string[], maxBytes: 20 * 1024 * 1024 },
   /** Teacher's marked/annotated answer image. */
   corrected: { role: "ADMIN", types: IMAGE_TYPES as readonly string[], maxBytes: 5 * 1024 * 1024 },
+  /** Teacher photo for the home page (D-28): public bucket. */
+  "site-image": { role: "ADMIN", types: IMAGE_TYPES as readonly string[], maxBytes: 3 * 1024 * 1024 },
 } as const satisfies Record<UploadIntent, { role: string; types: readonly string[]; maxBytes: number }>;
 
 export const EXT: Record<string, string> = {
@@ -40,6 +44,7 @@ export const EXT: Record<string, string> = {
 };
 
 export function bucketFor(intent: UploadIntent, visibility?: string): Bucket {
+  if (intent === "site-image") return "public";
   return intent === "material" && visibility === "PUBLIC" ? "public" : "private";
 }
 
@@ -49,6 +54,7 @@ export function prefixFor(intent: UploadIntent, userId: string): string {
     case "slip":
       return `slips/${userId}/`;
     case "answer":
+    case "answer-pdf":
       return `answers/${userId}/`;
     case "material":
       return "materials/";
@@ -57,6 +63,8 @@ export function prefixFor(intent: UploadIntent, userId: string): string {
       return "exams/";
     case "corrected":
       return "corrected/";
+    case "site-image":
+      return "site/";
   }
 }
 

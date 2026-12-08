@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Layers,
   PenLine,
+  Settings,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -27,6 +28,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/submissions", label: "Marking", icon: ClipboardCheck },
   { href: "/admin/payments", label: "Payments", icon: Wallet },
   { href: "/admin/students", label: "Students", icon: GraduationCap },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 export function isActive(item: NavItem, pathname: string): boolean {

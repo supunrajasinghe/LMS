@@ -80,10 +80,12 @@ function UserMenu({ user }: { user: ShellUser }) {
  * (students) or a slide-out menu (admins, who have more sections).
  */
 export function AppShell({
+  siteName,
   area,
   user,
   children,
 }: {
+  siteName: string;
   area: "student" | "admin";
   user: ShellUser;
   children: React.ReactNode;
@@ -96,7 +98,7 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-card px-4 py-5 lg:flex">
-        <Logo href={home} className="px-2" />
+        <Logo name={siteName} href={home} className="px-2" />
         {area === "admin" && (
           <span className="mx-2 mt-3 w-fit rounded-md bg-highlight/20 px-2 py-0.5 text-xs font-medium text-highlight-foreground">Teacher</span>
         )}
@@ -120,7 +122,7 @@ export function AppShell({
                 </SheetTrigger>
                 <SheetContent side="left" className="w-72 px-4 py-5">
                   <SheetTitle className="sr-only">Menu</SheetTitle>
-                  <Logo href={home} className="px-2" />
+                  <Logo name={siteName} href={home} className="px-2" />
                   <div className="mt-6">
                     <SideNav items={items} pathname={pathname} onNavigate={() => setOpen(false)} />
                   </div>
@@ -128,7 +130,7 @@ export function AppShell({
               </Sheet>
             )}
             <div className="lg:hidden">
-              <Logo href={home} />
+              <Logo name={siteName} href={home} />
             </div>
           </div>
           <UserMenu user={user} />

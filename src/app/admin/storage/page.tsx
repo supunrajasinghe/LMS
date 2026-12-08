@@ -23,6 +23,7 @@ const KIND: Record<string, string> = {
   materials: "Material",
   exams: "Exam paper / picture",
   corrected: "Marked page",
+  site: "Teacher photo",
 };
 
 export default async function StoragePage({ searchParams }: PageProps<"/admin/storage">) {

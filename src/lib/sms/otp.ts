@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db/mongo";
-import { site } from "@/lib/site";
+import { getSite } from "@/lib/settings/site";
 import { sendSms } from "./index";
 import {
   CODE_TTL_MS,
@@ -59,7 +59,7 @@ export async function issueCode(phone: string, purpose: SmsPurpose): Promise<voi
     { upsert: true },
   );
   try {
-    await sendSms({ to: phone, text: codeText(site.name, purpose, code), purpose });
+    await sendSms({ to: phone, text: codeText((await getSite()).name, purpose, code), purpose });
   } catch (error) {
     // Nothing was delivered: don't make the student wait to try again.
     await c.deleteOne({ _id: idFor(purpose, phone) });

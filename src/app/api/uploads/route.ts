@@ -11,7 +11,7 @@ import { bucketFor, INTENTS } from "@/lib/uploads/intents";
 import { newKey } from "@/lib/uploads/server";
 
 const bodySchema = z.object({
-  intent: z.enum(["slip", "material", "question-image", "exam-paper", "answer", "corrected"]),
+  intent: z.enum(["slip", "material", "question-image", "exam-paper", "answer", "answer-pdf", "corrected", "site-image"]),
   contentType: z.string(),
   fileName: z.string().max(200).default("file"),
   size: z.number().int().positive(),

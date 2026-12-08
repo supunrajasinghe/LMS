@@ -4,7 +4,8 @@ import { MaterialGrid } from "@/components/materials/material-card";
 import { TypeFilter } from "@/components/materials/type-filter";
 import { Button } from "@/components/ui/button";
 import { listPublicMaterials, parseMaterialType } from "@/lib/materials/public";
-import { site } from "@/lib/site";
+import { getSite } from "@/lib/settings/site";
+import { storage } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ const steps = [
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const type = parseMaterialType(sp.type);
-  const materials = await listPublicMaterials({ type, limit: 6 });
+  const [materials, site] = await Promise.all([listPublicMaterials({ type, limit: 6 }), getSite()]);
+  const photo = site.teacher.photoKey ? storage().publicUrl(site.teacher.photoKey) : null;
 
   return (
     <>
@@ -29,15 +31,19 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         />
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pb-20 md:pt-20">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">
-              <span className="size-1.5 rounded-full bg-success" /> 2027 A/L Theory classes now enrolling
-            </p>
-            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+            {site.announcement && (
+              <p className="mb-5 inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs">
+                <span className="size-1.5 rounded-full bg-success" /> {site.announcement}
+              </p>
+            )}
+            <h1 className=" text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
               A/L {site.teacher.subject}, <span className="text-primary">taught to score.</span>
             </h1>
-            <p lang="si" className="mt-3 text-lg font-medium text-muted-foreground">
-              උසස් පෙළ {site.teacher.subjectSi} — පන්ති, පසුගිය ප්‍රශ්න පත්‍ර සහ ඔන්ලයින් විභාග
-            </p>
+            {site.teacher.subjectSi && (
+              <p lang="si" className="mt-3 text-lg font-medium text-muted-foreground">
+                උසස් පෙළ {site.teacher.subjectSi} — පන්ති, පසුගිය ප්‍රශ්න පත්‍ර සහ ඔන්ලයින් විභාග
+              </p>
+            )}
             <p className="mt-4 max-w-xl text-pretty text-muted-foreground">
               Join {site.teacher.name}&apos;s classes in the hall or online. Monthly tutes, recorded lessons,
               timed MCQ papers with instant results, and structured essays marked by the teacher.
@@ -57,21 +63,21 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <div className="relative">
             <div className="rounded-3xl border bg-card p-6 shadow-lg shadow-primary/5">
               <div className="flex items-center gap-4">
-                <div className="grid size-16 place-items-center rounded-2xl bg-primary/10 text-2xl font-semibold text-primary">
-                  {site.teacher.name.split(" ").slice(-1)[0][0]}
-                </div>
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={site.teacher.name} className="size-16 rounded-2xl object-cover" />
+                ) : (
+                  <div className="grid size-16 place-items-center rounded-2xl bg-primary/10 text-2xl font-semibold text-primary">
+                    {(site.teacher.name.trim().split(/\s+/).pop() ?? "T")[0]}
+                  </div>
+                )}
                 <div>
                   <p className="font-semibold">{site.teacher.name}</p>
                   <p className="text-sm text-muted-foreground">{site.teacher.title}</p>
                 </div>
               </div>
               <ul className="mt-6 space-y-3 text-sm">
-                {[
-                  "Full syllabus theory + revision",
-                  "Weekly MCQ papers with explanations",
-                  "Structured essays marked within a week",
-                  "Monthly card — pay only for the months you join",
-                ].map((item) => (
+                {site.highlights.map((item) => (
                   <li key={item} className="flex gap-2.5">
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                     <span>{item}</span>
@@ -107,24 +113,26 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       </section>
 
       {/* Schedule */}
-      <section id="schedule" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold tracking-tight">Class schedule</h2>
-          <p className="mt-1 text-muted-foreground">Hall and online batches for each A/L year.</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {site.schedule.map((c) => (
-            <div key={c.batch} className="rounded-2xl border bg-card p-5 shadow-xs">
-              <p className="font-semibold">{c.batch}</p>
-              <dl className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2"><CalendarDays className="size-4" /><dd>{c.day}</dd></div>
-                <div className="flex items-center gap-2"><Clock className="size-4" /><dd>{c.time}</dd></div>
-                <div className="flex items-center gap-2"><MapPin className="size-4" /><dd>{c.mode}</dd></div>
-              </dl>
-            </div>
-          ))}
-        </div>
-      </section>
+      {site.schedule.length > 0 && (
+        <section id="schedule" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <div className="mb-6">
+            <h2 className="text-2xl font-semibold tracking-tight">Class schedule</h2>
+            <p className="mt-1 text-muted-foreground">Hall and online batches for each A/L year.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {site.schedule.map((c, i) => (
+              <div key={`${c.batch}-${i}`} className="rounded-2xl border bg-card p-5 shadow-xs">
+                <p className="font-semibold">{c.batch}</p>
+                <dl className="mt-4 space-y-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2"><CalendarDays className="size-4" /><dd>{c.day}</dd></div>
+                  <div className="flex items-center gap-2"><Clock className="size-4" /><dd>{c.time}</dd></div>
+                  <div className="flex items-center gap-2"><MapPin className="size-4" /><dd>{c.mode}</dd></div>
+                </dl>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Free materials */}
       <section id="free-materials" className="scroll-mt-20 bg-secondary/50">

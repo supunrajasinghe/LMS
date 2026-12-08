@@ -1,5 +1,6 @@
 import "server-only";
 import { connectDb } from "@/lib/db/mongoose";
+import { getSite } from "@/lib/settings/site";
 import { Exam } from "@/models/Exam";
 import { Material } from "@/models/Material";
 import { Payment } from "@/models/Payment";
@@ -22,6 +23,7 @@ const PREFIXES: [Bucket, string][] = [
   ["private", "exams/"],
   ["private", "corrected/"],
   ["public", "materials/"],
+  ["public", "site/"],
 ];
 
 export type UnusedFile = { bucket: Bucket; key: string; size: number; lastModified: Date };
@@ -30,11 +32,12 @@ export type SweepReport = { scanned: number; unused: UnusedFile[]; unusedBytes: 
 /** Every key a record points at. */
 async function referencedKeys(): Promise<Set<string>> {
   await connectDb();
-  const [payments, materials, exams, subs] = await Promise.all([
+  const [payments, materials, exams, subs, site] = await Promise.all([
     Payment.find({ slipR2Key: { $type: "string" } }, { slipR2Key: 1 }).lean(),
     Material.find({ r2Key: { $type: "string" } }, { r2Key: 1 }).lean(),
     Exam.find({}, { paperR2Key: 1, "questions.questionImageR2Key": 1 }).lean(),
     Submission.find({}, { essayImageR2Keys: 1, correctedImageR2Keys: 1 }).lean(),
+    getSite(),
   ]);
   const keys = new Set<string>();
   const add = (k?: string | null) => k && keys.add(k);
@@ -44,6 +47,7 @@ async function referencedKeys(): Promise<Set<string>> {
     add(e.paperR2Key);
     e.questions?.forEach((q) => add(q.questionImageR2Key));
   });
+  add(site.teacher.photoKey);
   subs.forEach((s) => {
     s.essayImageR2Keys?.forEach(add);
     s.correctedImageR2Keys?.forEach(add);
