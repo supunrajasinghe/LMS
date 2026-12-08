@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { submitSlipAction } from "@/lib/cards/actions";
 import { startPayhereAction } from "@/lib/payhere/actions";
 import type { ActionState } from "@/lib/forms/state";
+import { useLang, useMessage, useT } from "@/lib/i18n/client";
 import { formatLkr, monthLabel, monthSpan, monthsText } from "@/lib/months";
 import { MonthCountSelect } from "./month-count";
 import type { UploadResult } from "@/lib/uploads/client";
@@ -26,9 +27,10 @@ type Props = {
 
 export function SlipForm(props: Props) {
   const [state, action, pending] = useActionState<ActionState, FormData>(submitSlipAction, {});
+  const tm = useMessage();
   useEffect(() => {
-    if (state.ok && state.message) toast.success(state.message);
-  }, [state]);
+    if (state.ok && state.message) toast.success(tm(state.message));
+  }, [state, tm]);
   return <SlipFields key={state.ok ? `ok-${state.id}` : "form"} {...props} state={state} action={action} pending={pending} />;
 }
 
@@ -49,6 +51,9 @@ function SlipFields({
   const [count, setCount] = useState(Number(v.count) || 1);
   const [slip, setSlip] = useState<UploadResult | null>(null);
   const [paying, setPaying] = useState(false);
+  const t = useT();
+  const lang = useLang();
+  const s = t.slip;
   const [payError, setPayError] = useState<string | null>(null);
   const monthly = batches.find((b) => b.id === batchId)?.monthlyFee;
   const fee = monthly === undefined ? undefined : monthly * count;
@@ -58,28 +63,28 @@ function SlipFields({
       <FormAlert message={state.error} />
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2">
-          <Field id="batchId" label="Batch" error={err.batchId}>
+          <Field id="batchId" label={s.batch} error={err.batchId}>
             <NativeSelect id="batchId" name="batchId" value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-invalid={Boolean(err.batchId)}>
-              <option value="" disabled>Choose batch</option>
+              <option value="" disabled>{s.chooseBatch}</option>
               {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
             </NativeSelect>
           </Field>
         </div>
-        <Field id="month" label={count > 1 ? "From" : "Month"} error={err.month}>
+        <Field id="month" label={count > 1 ? s.from : s.month} error={err.month}>
           <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-invalid={Boolean(err.month)}>
-            {months.map((m) => <option key={m} value={m}>{monthLabel(m, "short")}</option>)}
+            {months.map((m) => <option key={m} value={m}>{monthLabel(m, "short", lang)}</option>)}
           </NativeSelect>
         </Field>
-        <Field id="count" label="How many months" error={err.count}>
+        <Field id="count" label={s.howMany} error={err.count}>
           <MonthCountSelect id="count" value={count} onChange={setCount} />
         </Field>
       </div>
       {fee !== undefined && monthly !== undefined && (
         <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
-          Class fee: <span className="font-semibold">{formatLkr(fee)}</span>
+          {s.fee} <span className="font-semibold">{formatLkr(fee)}</span>
           {count > 1 && (
             <span className="text-muted-foreground">
-              {" "}({count} × {formatLkr(monthly)}) for <span className="font-medium text-foreground">{monthsText(monthSpan(month, count))}</span>
+              {" "}({count} × {formatLkr(monthly)}) {s.feeFor} <span className="font-medium text-foreground">{monthsText(monthSpan(month, count), lang)}</span>
             </span>
           )}
         </p>
@@ -103,29 +108,29 @@ function SlipFields({
               postToPayhere(res.form.action, res.form.fields);
             }}
           >
-            {paying ? <Loader2 className="animate-spin" /> : <CreditCard />} Pay {fee !== undefined ? formatLkr(fee) : ""} online
+            {paying ? <Loader2 className="animate-spin" /> : <CreditCard />} {s.payOnline(fee !== undefined ? formatLkr(fee) : "")}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">Card, eZ Cash or mCash via PayHere — your month unlocks straight away.</p>
+          <p className="text-center text-xs text-muted-foreground">{s.payhereNote}</p>
           <div className="flex items-center gap-3 pt-2 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" /> or send a bank slip <span className="h-px flex-1 bg-border" />
+            <span className="h-px flex-1 bg-border" /> {s.orSlip} <span className="h-px flex-1 bg-border" />
           </div>
         </div>
       )}
-      <Field id="slipKey" label="Bank slip photo" error={err.slipKey}>
+      <Field id="slipKey" label={s.slipPhoto} error={err.slipKey}>
         <FileUpload
           intent="slip"
           accept="image/*"
           compress
           capture
-          label="Take a photo or choose from gallery"
-          hint="Make sure the amount, date and reference are readable"
+          label={s.slipLabel}
+          hint={s.slipHint}
           invalid={Boolean(err.slipKey)}
           onChange={setSlip}
         />
         <input type="hidden" name="slipKey" value={slip?.key ?? ""} />
       </Field>
       <Button type="submit" variant={payOnline ? "outline" : "default"} className="h-11 w-full" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />} Send slip for approval
+        {pending && <Loader2 className="animate-spin" />} {s.send}
       </Button>
     </form>
   );

@@ -9,12 +9,14 @@ import { listStudentPayments } from "@/lib/cards/queries";
 import { payableMonths } from "@/lib/months";
 import { payhereEnabled } from "@/lib/payhere/config";
 import { getSite } from "@/lib/settings/site";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Payments" };
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/dashboard/payments">) {
   const user = await requireRole("STUDENT", "/dashboard/payments");
-  const site = await getSite();
+  const [site, t] = await Promise.all([getSite(), getT()]);
+  const p = t.payments;
   const sp = await searchParams;
   const [batches, payments] = await Promise.all([listBatches({ activeOnly: true }), listStudentPayments(user.id)]);
   const months = payableMonths();
@@ -26,20 +28,20 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
   return (
     <>
       <PageHeader
-        title="Payments"
-        description={payOnline ? "Pay for one month or several at once online, or send a bank slip for the teacher to approve." : "Pay for one month or several at once, then send the slip. Your months unlock once it's approved."}
+        title={p.title}
+        description={payOnline ? p.descOnline : p.descSlip}
       />
       {cancelled && (
         <p className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-          The online payment was cancelled — nothing was charged. You can try again or send a bank slip.
+          {p.cancelled}
         </p>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section className="space-y-4">
           <div className="rounded-2xl border bg-card p-5">
-            <h2 className="mb-4 font-semibold">{payOnline ? "Pay for a month" : "Send a bank slip"}</h2>
+            <h2 className="mb-4 font-semibold">{payOnline ? p.payForMonth : p.sendSlip}</h2>
             {batches.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No batches are taking payments right now.</p>
+              <p className="text-sm text-muted-foreground">{p.noBatches}</p>
             ) : (
               <SlipForm
                 batches={batches.map((b) => ({ id: b.id, title: b.title, monthlyFee: b.monthlyFee }))}
@@ -53,20 +55,20 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
           <div className="flex gap-3 rounded-2xl border bg-secondary/60 p-4 text-sm">
             <Landmark className="mt-0.5 size-5 shrink-0 text-primary" />
             <div>
-              <p className="font-medium">Deposit to</p>
+              <p className="font-medium">{p.depositTo}</p>
               <p className="text-muted-foreground">
                 {site.bank.bank}, {site.bank.branch} · {site.bank.accountName}
                 <br />
-                Account <span className="font-mono font-medium text-foreground">{site.bank.accountNumber}</span>
+                {p.account} <span className="font-mono font-medium text-foreground">{site.bank.accountNumber}</span>
               </p>
               <p className="mt-1.5 text-muted-foreground">
-                Write your student code <span className="font-mono font-medium text-foreground">{user.studentCode}</span> on the slip. Paying cash at the class? The teacher marks it for you.
+                {p.codeBefore} <span className="font-mono font-medium text-foreground">{user.studentCode}</span> {p.codeAfter}
               </p>
             </div>
           </div>
         </section>
         <section>
-          <h2 className="mb-3 font-semibold">History</h2>
+          <h2 className="mb-3 font-semibold">{p.history}</h2>
           <StudentPaymentList payments={payments} />
         </section>
       </div>

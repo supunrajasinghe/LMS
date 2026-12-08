@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { completeSignUpAction, resendSignUpCodeAction, startSignUpAction, type SignUpState } from "@/lib/auth/actions";
 import { DISTRICTS } from "@/lib/auth/fields";
+import { useMessage, useT } from "@/lib/i18n/client";
 import { Field } from "./field";
 import { FormAlert } from "./form-alert";
 import { PasswordInput } from "./password-input";
@@ -20,6 +21,8 @@ import { PasswordInput } from "./password-input";
  */
 export function RegisterForm({ examYears }: { examYears: string[] }) {
   const details = useRef<FormData | null>(null);
+  const t = useT();
+  const r = t.auth.register;
   const [start, startAction, starting] = useActionState<SignUpState, FormData>(startSignUpAction, {});
   const [done, completeAction, completing] = useActionState<SignUpState, FormData>(completeSignUpAction, {});
   const [editing, setEditing] = useState(false);
@@ -62,35 +65,35 @@ export function RegisterForm({ examYears }: { examYears: string[] }) {
       noValidate
     >
       <FormAlert message={latest.step === "details" || !latest.step ? latest.error : undefined} />
-      <Field id="name" label="Full name" error={err.name}>
+      <Field id="name" label={r.name} error={err.name}>
         <Input id="name" name="name" autoComplete="name" defaultValue={v.name} aria-invalid={Boolean(err.name)} className="h-11 bg-card" required />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="mobile" label="Mobile number" error={err.mobile} hint="We'll text a code to this number. You log in with it.">
+        <Field id="mobile" label={r.mobile} error={err.mobile} hint={r.mobileHint}>
           <Input id="mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" defaultValue={v.mobile} aria-invalid={Boolean(err.mobile)} className="h-11 bg-card" required />
         </Field>
-        <Field id="email" label="Email (optional)" error={err.email}>
+        <Field id="email" label={r.email} error={err.email}>
           <Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={v.email} aria-invalid={Boolean(err.email)} className="h-11 bg-card" />
         </Field>
       </div>
-      <Field id="password" label="Password" error={err.password} hint="At least 8 characters.">
+      <Field id="password" label={t.auth.password} error={err.password} hint={t.auth.passwordHint}>
         <PasswordInput id="password" name="password" autoComplete="new-password" aria-invalid={Boolean(err.password)} required />
       </Field>
-      <Field id="school" label="School" error={err.school}>
-        <Input id="school" name="school" autoComplete="organization" placeholder="e.g. Royal College, Colombo 07" defaultValue={v.school} aria-invalid={Boolean(err.school)} className="h-11 bg-card" required />
+      <Field id="school" label={r.school} error={err.school}>
+        <Input id="school" name="school" autoComplete="organization" placeholder={r.schoolPh} defaultValue={v.school} aria-invalid={Boolean(err.school)} className="h-11 bg-card" required />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="district" label="District" error={err.district}>
+        <Field id="district" label={r.district} error={err.district}>
           <NativeSelect id="district" name="district" defaultValue={v.district ?? ""} aria-invalid={Boolean(err.district)} required>
-            <option value="" disabled>Choose district</option>
+            <option value="" disabled>{r.chooseDistrict}</option>
             {DISTRICTS.map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
           </NativeSelect>
         </Field>
-        <Field id="examYear" label="A/L exam year" error={err.examYear}>
+        <Field id="examYear" label={r.examYear} error={err.examYear}>
           <NativeSelect id="examYear" name="examYear" defaultValue={v.examYear ?? ""} aria-invalid={Boolean(err.examYear)} required>
-            <option value="" disabled>Choose year</option>
+            <option value="" disabled>{r.chooseYear}</option>
             {examYears.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
@@ -98,11 +101,11 @@ export function RegisterForm({ examYears }: { examYears: string[] }) {
         </Field>
       </div>
       <Button type="submit" className="h-11 w-full" disabled={starting}>
-        {starting && <Loader2 className="animate-spin" />} Continue
+        {starting && <Loader2 className="animate-spin" />} {r.continue}
       </Button>
       <p className="text-center text-sm text-muted-foreground">
-        Already registered?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">Log in</Link>
+        {r.already}{" "}
+        <Link href="/login" className="font-medium text-primary hover:underline">{r.login}</Link>
       </p>
     </form>
   );
@@ -122,16 +125,19 @@ function CodeStep({
   onChangeNumber: () => void;
 }) {
   const [resending, startResend] = useTransition();
+  const t = useT();
+  const tm = useMessage();
+  const r = t.auth.register;
   return (
     <form action={onSubmit} className="space-y-4" noValidate>
       <div className="flex gap-3 rounded-xl bg-secondary/70 p-4 text-sm">
         <MessageSquareText className="mt-0.5 size-5 shrink-0 text-primary" />
         <p>
-          We sent a 6-digit code to <span className="font-semibold">{state.sentTo}</span>. Enter it to finish creating your account.
+          {r.sentBefore} <span className="font-semibold">{state.sentTo}</span>{r.sentAfter}
         </p>
       </div>
       <FormAlert message={state.error} />
-      <Field id="code" label="Code from the SMS" error={state.fieldErrors?.code}>
+      <Field id="code" label={t.auth.codeLabel} error={state.fieldErrors?.code}>
         <Input
           id="code"
           name="code"
@@ -147,11 +153,11 @@ function CodeStep({
         />
       </Field>
       <Button type="submit" className="h-11 w-full" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />} Create account
+        {pending && <Loader2 className="animate-spin" />} {r.create}
       </Button>
       <div className="flex items-center justify-between text-sm">
         <button type="button" onClick={onChangeNumber} className="text-muted-foreground hover:text-foreground hover:underline">
-          Change details
+          {r.change}
         </button>
         <button
           type="button"
@@ -159,13 +165,13 @@ function CodeStep({
           onClick={() =>
             startResend(async () => {
               const res = await resendSignUpCodeAction(mobile);
-              if (res.error) toast.error(res.error);
-              else toast.success("A new code is on its way.");
+              if (res.error) toast.error(tm(res.error));
+              else toast.success(r.resent);
             })
           }
           className="font-medium text-primary hover:underline disabled:opacity-50"
         >
-          {resending ? "Sending…" : "Send a new code"}
+          {resending ? r.sending : r.resend}
         </button>
       </div>
     </form>

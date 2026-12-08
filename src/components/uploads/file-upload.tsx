@@ -2,6 +2,7 @@
 
 import { CheckCircle2, FileUp, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { useMessage, useT } from "@/lib/i18n/client";
 import { compressImage, uploadFile, type UploadResult } from "@/lib/uploads/client";
 import type { UploadIntent } from "@/lib/uploads/intents";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,8 @@ function formatSize(bytes: number) {
 /** Picks one file, uploads it straight to storage with progress, reports the key. */
 export function FileUpload({ intent, visibility, accept, compress, capture, label, hint, invalid, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
+  const t = useT();
+  const tm = useMessage();
   const [state, setState] = useState<
     | { kind: "idle" }
     | { kind: "busy"; name: string; progress: number; step: string }
@@ -37,20 +40,20 @@ export function FileUpload({ intent, visibility, accept, compress, capture, labe
   async function handle(file: File) {
     onChange(null);
     try {
-      setState({ kind: "busy", name: file.name, progress: 0, step: compress ? "Preparing photo…" : "Uploading…" });
+      setState({ kind: "busy", name: file.name, progress: 0, step: compress ? t.upload.preparing : t.upload.uploading });
       const ready = compress ? await compressImage(file) : file;
-      setState({ kind: "busy", name: file.name, progress: 0, step: "Uploading…" });
+      setState({ kind: "busy", name: file.name, progress: 0, step: t.upload.uploading });
       const result = await uploadFile(ready, {
         intent,
         visibility,
         fileName: ready instanceof File ? ready.name : file.name,
-        onProgress: (p) => setState({ kind: "busy", name: file.name, progress: p, step: "Uploading…" }),
+        onProgress: (p) => setState({ kind: "busy", name: file.name, progress: p, step: t.upload.uploading }),
       });
       const preview = ready.type.startsWith("image/") ? URL.createObjectURL(ready) : undefined;
       setState({ kind: "done", result, preview });
       onChange(result);
     } catch (error) {
-      setState({ kind: "error", message: error instanceof Error ? error.message : "Upload failed." });
+      setState({ kind: "error", message: error instanceof Error ? (tm(error.message) ?? t.upload.failed) : t.upload.failed });
     } finally {
       if (input.current) input.current.value = "";
     }
@@ -84,7 +87,7 @@ export function FileUpload({ intent, visibility, accept, compress, capture, labe
             <p className="truncate text-sm font-medium">{state.result.fileName}</p>
             <p className="text-xs text-muted-foreground">Uploaded · {formatSize(state.result.size)}</p>
           </div>
-          <button type="button" onClick={clear} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label="Remove file">
+          <button type="button" onClick={clear} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={t.upload.remove}>
             <X className="size-4" />
           </button>
         </div>

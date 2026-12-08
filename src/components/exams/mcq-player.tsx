@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OPTION_LETTERS } from "@/lib/exams/constants";
 import { saveAnswerAction, submitMcqAction } from "@/lib/exams/student-actions";
+import { useMessage, useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type PlayerQuestion = { questionText: string; hasImage: boolean; options: string[] };
@@ -41,6 +42,9 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, startSubmit] = useTransition();
   const submitted = useRef(false);
+  const t = useT();
+  const tm = useMessage();
+  const p = t.player;
 
   // Device clock vs server clock, so a wrong phone clock can't add time.
   const [skew] = useState(() => new Date(serverNow).getTime() - Date.now());
@@ -54,10 +58,10 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
       const res = await submitMcqAction(examId);
       if (res?.error) {
         submitted.current = false;
-        toast.error(res.error);
+        toast.error(tm(res.error));
       }
     });
-  }, [examId]);
+  }, [examId, tm]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -84,7 +88,7 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
         else next.delete(qi);
         return next;
       });
-      if (res.error) toast.error(res.error);
+      if (res.error) toast.error(tm(res.error));
     } catch {
       setFailed((f) => new Set(f).add(qi));
     } finally {
@@ -102,7 +106,7 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">
-            {answered}/{questions.length} answered · {saving > 0 ? "Saving…" : failed.size ? `${failed.size} not saved — tap again` : "All saved"}
+            {p.progress(answered, questions.length)} · {saving > 0 ? p.saving : failed.size ? p.notSaved(failed.size) : p.allSaved}
           </p>
         </div>
         <div className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-lg font-semibold tabular-nums", low ? "bg-destructive/10 text-destructive" : "bg-secondary")} role="timer" aria-live="off">
@@ -111,13 +115,13 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
       </div>
 
       <article className="rounded-2xl border bg-card p-5 sm:p-6">
-        <p className="text-sm font-medium text-primary">Question {current + 1} of {questions.length}</p>
+        <p className="text-sm font-medium text-primary">{p.questionOf(current + 1, questions.length)}</p>
         {q.questionText && <p className="mt-2 whitespace-pre-wrap text-lg leading-relaxed">{q.questionText}</p>}
         {q.hasImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/files/exam/${examId}?q=${current}`} alt={`Picture for question ${current + 1}`} className="mt-3 h-64 w-full rounded-lg border bg-muted object-contain sm:h-80" />
+          <img src={`/api/files/exam/${examId}?q=${current}`} alt={p.picture(current + 1)} className="mt-3 h-64 w-full rounded-lg border bg-muted object-contain sm:h-80" />
         )}
-        <div className="mt-5 space-y-2.5" role="radiogroup" aria-label={`Question ${current + 1} options`}>
+        <div className="mt-5 space-y-2.5" role="radiogroup" aria-label={p.options(current + 1)}>
           {q.options.map((opt, oi) => {
             const chosen = answers[current] === oi;
             return (
@@ -138,16 +142,16 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
       </article>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <Button variant="outline" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0}><ChevronLeft /> Previous</Button>
+        <Button variant="outline" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0}><ChevronLeft /> {p.previous}</Button>
         {current < questions.length - 1 ? (
-          <Button onClick={() => setCurrent((c) => c + 1)}>Next <ChevronRight /></Button>
+          <Button onClick={() => setCurrent((c) => c + 1)}>{p.next} <ChevronRight /></Button>
         ) : (
-          <Button onClick={() => setConfirmOpen(true)} disabled={submitting}><Send /> Finish</Button>
+          <Button onClick={() => setConfirmOpen(true)} disabled={submitting}><Send /> {p.finish}</Button>
         )}
       </div>
 
       <div className="mt-6 rounded-2xl border bg-card p-4">
-        <p className="mb-3 text-sm font-medium">Jump to a question</p>
+        <p className="mb-3 text-sm font-medium">{p.jump}</p>
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-10">
           {questions.map((_, i) => (
             <button
@@ -155,40 +159,40 @@ export function McqPlayer({ examId, title, questions, initialAnswers, deadline, 
               type="button"
               onClick={() => setCurrent(i)}
               className={cn("aspect-square rounded-lg border text-sm font-medium tabular-nums", i === current && "ring-2 ring-primary", answers[i] !== undefined ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground", failed.has(i) && "border-destructive text-destructive")}
-              aria-label={`Question ${i + 1}${answers[i] !== undefined ? ", answered" : ""}`}
+              aria-label={p.questionAria(i + 1, answers[i] !== undefined)}
             >
               {i + 1}
             </button>
           ))}
         </div>
         <Button variant="secondary" className="mt-4 w-full" onClick={() => setConfirmOpen(true)} disabled={submitting}>
-          {submitting ? <Loader2 className="animate-spin" /> : <Send />} Finish and see my marks
+          {submitting ? <Loader2 className="animate-spin" /> : <Send />} {p.finishAndSee}
         </Button>
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Finish the exam?</DialogTitle>
+            <DialogTitle>{p.confirmTitle}</DialogTitle>
             <DialogDescription>
               {answered < questions.length ? (
-                <span className="flex items-start gap-2 text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {questions.length - answered} question(s) are not answered.</span>
+                <span className="flex items-start gap-2 text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {p.unanswered(questions.length - answered)}</span>
               ) : (
-                "All questions are answered."
+                p.allAnswered
               )}{" "}
-              You can&apos;t change your answers after this.
+              {p.cantChange}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Keep going</Button>
-            <Button onClick={submit} disabled={submitting || saving > 0}>{(submitting || saving > 0) && <Loader2 className="animate-spin" />} Finish</Button>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>{p.keepGoing}</Button>
+            <Button onClick={submit} disabled={submitting || saving > 0}>{(submitting || saving > 0) && <Loader2 className="animate-spin" />} {p.finish}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {submitting && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-background/80 backdrop-blur-sm">
-          <p className="flex items-center gap-2 font-medium"><Loader2 className="animate-spin" /> Marking your paper…</p>
+          <p className="flex items-center gap-2 font-medium"><Loader2 className="animate-spin" /> {p.marking}</p>
         </div>
       )}
     </div>

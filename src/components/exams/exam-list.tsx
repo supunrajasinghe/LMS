@@ -1,18 +1,21 @@
 import { CheckCircle2, ChevronRight, ClipboardList, Clock, Lock, PenLine } from "lucide-react";
 import Link from "next/link";
 import type { StudentExamRow } from "@/lib/exams/student-queries";
+import type { Dict } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n/server";
 import { monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
-function statusText(e: StudentExamRow) {
-  if (!e.unlocked) return "Locked — pay for the month";
+function statusText(e: StudentExamRow, t: Dict) {
+  if (!e.unlocked) return t.exams.statusLocked;
   if (e.status === "GRADED") return `${e.score}/${e.totalMarks} · ${e.percent}%`;
-  if (e.status === "SUBMITTED") return "Sent — waiting for marks";
-  if (e.status === "IN_PROGRESS") return "In progress — continue";
-  return e.type === "MCQ" ? `${e.durationMinutes} min timed` : `${e.totalMarks} marks · upload photos`;
+  if (e.status === "SUBMITTED") return t.exams.statusSent;
+  if (e.status === "IN_PROGRESS") return t.exams.statusInProgress;
+  return e.type === "MCQ" ? t.exams.statusTimed(e.durationMinutes) : t.exams.statusEssay(e.totalMarks);
 }
 
-export function ExamList({ exams, empty }: { exams: StudentExamRow[]; empty: string }) {
+export async function ExamList({ exams, empty }: { exams: StudentExamRow[]; empty: string }) {
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   if (exams.length === 0) {
     return <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-8 text-center text-sm text-muted-foreground">{empty}</p>;
   }
@@ -29,7 +32,7 @@ export function ExamList({ exams, empty }: { exams: StudentExamRow[]; empty: str
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{e.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {e.type === "MCQ" ? "MCQ" : "Essay"} · {e.visibility === "PUBLIC" ? "Free" : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short") : ""}`} · {statusText(e)}
+                  {e.type === "MCQ" ? t.common.mcq : t.common.essay} · {e.visibility === "PUBLIC" ? t.common.free : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short", lang) : ""}`} · {statusText(e, t)}
                 </p>
               </div>
               <ChevronRight className="size-4 text-muted-foreground" />

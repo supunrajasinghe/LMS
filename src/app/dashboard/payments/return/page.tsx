@@ -9,6 +9,7 @@ import { requireRole } from "@/lib/auth/session";
 import { formatLkr, monthLabel, monthsText } from "@/lib/months";
 import { findOwnOrder } from "@/lib/payhere/service";
 import { payhereStatusText } from "@/lib/payhere/status";
+import { getLang, getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Payment" };
 
@@ -23,46 +24,49 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/da
   const order = await findOwnOrder(user.id, orderId);
   if (!order) notFound();
 
+  const [t, lang] = await Promise.all([getT(), getLang()]);
+  const r = t.payReturn;
+  const range = monthsText(order.months, lang);
   const paid = order.status === "COMPLETED";
   const failed = order.status === "REJECTED";
   return (
     <>
-      <PageHeader title="Online payment" description={`${order.batchTitle} · ${monthsText(order.months)} · ${formatLkr(order.amount)}`} />
+      <PageHeader title={r.title} description={`${order.batchTitle} · ${range} · ${formatLkr(order.amount)}`} />
       <div className="max-w-lg rounded-2xl border bg-card p-6 text-center">
         {paid ? (
           <>
             <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-            <p className="mt-3 text-lg font-semibold">Payment received</p>
+            <p className="mt-3 text-lg font-semibold">{r.received}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {order.duplicate
                 ? order.months.length > 1
-                  ? "Some of these months were already paid, so the teacher will refund those. The rest are unlocked."
-                  : "This month was already paid, so the teacher will refund this payment."
-                : `${monthsText(order.months)} ${order.months.length > 1 ? "are" : "is"} unlocked. Your lessons and papers are ready.`}
+                  ? r.dupMany
+                  : r.dupOne
+                : r.unlocked(range, order.months.length > 1)}
             </p>
             <Button asChild className="mt-5">
-              <Link href={`/dashboard/classes/${order.batchId}/${order.month}`}>Open {monthLabel(order.month, "short")}</Link>
+              <Link href={`/dashboard/classes/${order.batchId}/${order.month}`}>{r.open(monthLabel(order.month, "short", lang))}</Link>
             </Button>
           </>
         ) : failed ? (
           <>
             <XCircle className="mx-auto size-12 text-destructive" />
             <p className="mt-3 text-lg font-semibold">{payhereStatusText(order.payhereStatus)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Nothing was unlocked. You can try again or send a bank slip.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{r.failedBody}</p>
             <Button asChild variant="outline" className="mt-5">
-              <Link href={`/dashboard/payments?batch=${order.batchId}&month=${order.month}`}>Back to payments</Link>
+              <Link href={`/dashboard/payments?batch=${order.batchId}&month=${order.month}`}>{r.back}</Link>
             </Button>
           </>
         ) : (
           <>
             <Clock className="mx-auto size-12 text-primary" />
-            <p className="mt-3 text-lg font-semibold">Confirming your payment…</p>
+            <p className="mt-3 text-lg font-semibold">{r.confirming}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              PayHere usually confirms within a minute. This page updates by itself — you can also come back later.
+              {r.confirmingBody}
             </p>
             <AutoRefresh everyMs={3000} maxTimes={40} />
             <Button asChild variant="outline" className="mt-5">
-              <Link href="/dashboard/payments">Back to payments</Link>
+              <Link href="/dashboard/payments">{r.back}</Link>
             </Button>
           </>
         )}

@@ -11,6 +11,7 @@ import { requireRole } from "@/lib/auth/session";
 import { isPdfKey, OPTION_LETTERS } from "@/lib/exams/constants";
 import { percent } from "@/lib/exams/grading";
 import { canAccessExam, finalizeIfExpired, findSubmission, loadExam } from "@/lib/exams/service";
+import { getLang, getT } from "@/lib/i18n/server";
 import { monthLabel, payableMonths } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
@@ -21,11 +22,13 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
   const user = await requireRole("STUDENT", `/dashboard/exams/${id}`);
   const exam = await loadExam(id);
   if (!exam || !exam.isPublished) notFound();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
+  const x = t.exam;
 
   const back = (
-    <Link href="/dashboard/exams" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Exams</Link>
+    <Link href="/dashboard/exams" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {x.back}</Link>
   );
-  const subtitle = exam.visibility === "PUBLIC" ? "Free paper" : exam.month ? monthLabel(exam.month) : "";
+  const subtitle = exam.visibility === "PUBLIC" ? x.freePaper : exam.month ? monthLabel(exam.month, "long", lang) : "";
 
   if (!(await canAccessExam(user, exam))) {
     const payable = exam.month && payableMonths().includes(exam.month);
@@ -34,10 +37,10 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
         <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
         <div className="rounded-2xl border bg-card px-6 py-12 text-center">
           <Lock className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 font-semibold">This exam is locked</p>
-          <p className="mt-1 text-sm text-muted-foreground">It opens when your card for {exam.month ? monthLabel(exam.month) : "that month"} is active.</p>
+          <p className="mt-3 font-semibold">{x.lockedTitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{x.lockedBody(exam.month ? monthLabel(exam.month, "long", lang) : null)}</p>
           {payable && (
-            <Button asChild className="mt-5"><Link href={`/dashboard/payments?batch=${exam.batchId}&month=${exam.month}`}>Pay for {monthLabel(exam.month!, "short")}</Link></Button>
+            <Button asChild className="mt-5"><Link href={`/dashboard/payments?batch=${exam.batchId}&month=${exam.month}`}>{t.month.payFor(monthLabel(exam.month!, "short", lang))}</Link></Button>
           )}
         </div>
       </>
@@ -56,14 +59,12 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
           <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
           <div className="max-w-xl rounded-2xl border bg-card p-6">
             <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div><dt className="text-muted-foreground">Questions</dt><dd className="text-2xl font-semibold">{exam.questions.length}</dd></div>
-              <div><dt className="text-muted-foreground">Time</dt><dd className="text-2xl font-semibold">{exam.durationMinutes} min</dd></div>
+              <div><dt className="text-muted-foreground">{x.questions}</dt><dd className="text-2xl font-semibold">{exam.questions.length}</dd></div>
+              <div><dt className="text-muted-foreground">{x.time}</dt><dd className="text-2xl font-semibold">{x.minutes(exam.durationMinutes)}</dd></div>
             </dl>
             {exam.instructions && <p className="mt-5 whitespace-pre-wrap text-sm">{exam.instructions}</p>}
             <ul className="mt-5 space-y-1.5 text-sm text-muted-foreground">
-              <li>• One attempt. The timer keeps running if you leave the page.</li>
-              <li>• Each answer is saved as you tap it.</li>
-              <li>• When time is up, your saved answers are submitted.</li>
+              {x.rules.map((r) => <li key={r}>• {r}</li>)}
             </ul>
             <div className="mt-6"><StartExamButton examId={id} minutes={exam.durationMinutes} /></div>
           </div>
@@ -93,12 +94,12 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
         <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
         <section className="mb-6 flex flex-col items-center gap-2 rounded-2xl bg-primary p-6 text-center text-primary-foreground sm:flex-row sm:justify-between sm:text-left">
           <div>
-            <p className="text-sm text-primary-foreground/75">Your score</p>
+            <p className="text-sm text-primary-foreground/75">{x.yourScore}</p>
             <p className="text-4xl font-semibold tabular-nums">{sub.score}<span className="text-2xl text-primary-foreground/70">/{sub.totalMarks}</span></p>
           </div>
           <p className="text-5xl font-semibold tabular-nums">{pct}%</p>
         </section>
-        <h2 className="mb-3 font-semibold">Review</h2>
+        <h2 className="mb-3 font-semibold">{x.review}</h2>
         <ol className="space-y-4">
           {exam.questions.map((q, i) => {
             const pick = chosen.get(i);
@@ -117,12 +118,12 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
                   {q.options.map((opt, oi) => (
                     <li key={oi} className={cn("flex gap-2 rounded-lg px-3 py-2 text-sm", oi === q.correctOptionIndex ? "bg-success/10 font-medium text-success" : oi === pick ? "bg-destructive/10 text-destructive" : "text-muted-foreground")}>
                       <span className="font-semibold">{OPTION_LETTERS[oi]}.</span> {opt}
-                      {oi === pick && <span className="ml-auto text-xs">your answer</span>}
+                      {oi === pick && <span className="ml-auto text-xs">{x.yourAnswer}</span>}
                     </li>
                   ))}
                 </ul>
-                {pick === undefined && <p className="mt-2 text-xs text-muted-foreground">Not answered.</p>}
-                {q.explanation && <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">Explanation: </span>{q.explanation}</p>}
+                {pick === undefined && <p className="mt-2 text-xs text-muted-foreground">{x.notAnswered}</p>}
+                {q.explanation && <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">{x.explanation}</span>{q.explanation}</p>}
               </li>
             );
           })}
@@ -135,27 +136,27 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
   const graded = sub?.status === "GRADED";
   return (
     <>
-      <PageHeader title={exam.title} description={`${subtitle} · ${exam.totalMarks} marks · about ${exam.durationMinutes} min`}>{back}</PageHeader>
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <PageHeader title={exam.title} description={`${subtitle} · ${x.essaySubtitle(exam.totalMarks ?? 0, exam.durationMinutes)}`}>{back}</PageHeader>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
         <section className="space-y-4">
           <div className="rounded-2xl border bg-card p-5">
-            <h2 className="font-semibold">1. Get the paper</h2>
+            <h2 className="font-semibold">{x.getPaper}</h2>
             {exam.instructions && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{exam.instructions}</p>}
-            <Button variant="secondary" asChild className="mt-4"><a href={`/api/files/exam/${id}`} target="_blank" rel="noreferrer"><Download /> Open question paper</a></Button>
+            <Button variant="secondary" asChild className="mt-4"><a href={`/api/files/exam/${id}`} target="_blank" rel="noreferrer"><Download /> {x.openPaper}</a></Button>
           </div>
           {graded && (
             <div className="rounded-2xl border bg-card p-5">
-              <p className="text-sm text-muted-foreground">Your marks</p>
+              <p className="text-sm text-muted-foreground">{x.yourMarks}</p>
               <p className="text-3xl font-semibold tabular-nums">{sub!.score}<span className="text-lg text-muted-foreground">/{sub!.totalMarks}</span> <span className="text-lg text-primary">{percent(sub!.score, sub!.totalMarks)}%</span></p>
-              {sub!.teacherFeedback && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">Teacher: </span>{sub!.teacherFeedback}</p>}
+              {sub!.teacherFeedback && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">{x.teacher}</span>{sub!.teacherFeedback}</p>}
               {(sub!.correctedImageR2Keys?.length ?? 0) > 0 && (
                 <div className="mt-4">
-                  <p className="mb-2 text-sm font-medium">Marked pages</p>
+                  <p className="mb-2 text-sm font-medium">{x.markedPages}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {sub!.correctedImageR2Keys!.map((_, i) => (
                       <a key={i} href={`/api/files/submission/${sub!._id}?kind=corrected&n=${i}`} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`/api/files/submission/${sub!._id}?kind=corrected&n=${i}`} alt={`Marked page ${i + 1}`} className="aspect-[3/4] w-full rounded-lg border object-cover" />
+                        <img src={`/api/files/submission/${sub!._id}?kind=corrected&n=${i}`} alt={x.markedPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
                       </a>
                     ))}
                   </div>
@@ -165,20 +166,20 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
           )}
         </section>
         <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-semibold">2. {graded ? "Your answer pages" : "Upload your answers"}</h2>
+          <h2 className="font-semibold">{graded ? x.yourPages : x.uploadAnswers}</h2>
           {sub?.status === "SUBMITTED" && (
-            <p className="mb-4 mt-2 flex items-center gap-2 rounded-lg bg-highlight/15 px-3 py-2 text-sm"><Clock className="size-4" /> Sent. You can still change the pages until the teacher marks it.</p>
+            <p className="mb-4 mt-2 flex items-center gap-2 rounded-lg bg-highlight/15 px-3 py-2 text-sm"><Clock className="size-4" /> {x.sentNote}</p>
           )}
           {graded && sub!.essayImageR2Keys!.some(isPdfKey) ? (
             <a href={`/api/files/submission/${sub!._id}?kind=answer&n=0`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-3 rounded-xl border bg-background p-3 text-sm hover:bg-muted">
-              <FileText className="size-5 text-primary" /> <span className="font-medium">Your answer (PDF)</span>
+              <FileText className="size-5 text-primary" /> <span className="font-medium">{x.yourPdf}</span>
             </a>
           ) : graded ? (
             <div className="mt-3 grid grid-cols-3 gap-2">
               {sub!.essayImageR2Keys!.map((_, i) => (
                 <a key={i} href={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} alt={`Answer page ${i + 1}`} className="aspect-[3/4] w-full rounded-lg border object-cover" />
+                  <img src={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} alt={x.answerPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
                 </a>
               ))}
             </div>

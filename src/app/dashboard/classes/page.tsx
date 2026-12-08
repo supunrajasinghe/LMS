@@ -5,20 +5,22 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
 import { studentClasses, type MonthTile } from "@/lib/classes/queries";
+import type { Dict, Lang } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n/server";
 import { formatLkr, monthLabel, payableMonths } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My classes" };
 
-function Tile({ batchId, tile, payable }: { batchId: string; tile: MonthTile; payable: boolean }) {
-  const label = monthLabel(tile.month);
-  const items = `${tile.items} item${tile.items === 1 ? "" : "s"}`;
+function Tile({ batchId, tile, payable, t, lang }: { batchId: string; tile: MonthTile; payable: boolean; t: Dict; lang: Lang }) {
+  const label = monthLabel(tile.month, "long", lang);
+  const items = t.common.items(tile.items);
   if (tile.status === "ACTIVE") {
     return (
       <Link href={`/dashboard/classes/${batchId}/${tile.month}`} className="group rounded-xl border border-success/30 bg-success/5 p-3.5 transition hover:border-success/60 hover:shadow-sm">
         <CheckCircle2 className="size-5 text-success" />
         <p className="mt-2 font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">{items} · Open →</p>
+        <p className="text-xs text-muted-foreground">{items} · {t.classes.open}</p>
       </Link>
     );
   }
@@ -27,7 +29,7 @@ function Tile({ batchId, tile, payable }: { batchId: string; tile: MonthTile; pa
       <div className="rounded-xl border border-highlight/40 bg-highlight/10 p-3.5">
         <Clock className="size-5 text-highlight-foreground" />
         <p className="mt-2 font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">Slip waiting for approval</p>
+        <p className="text-xs text-muted-foreground">{t.classes.slipWaiting}</p>
       </div>
     );
   }
@@ -35,7 +37,7 @@ function Tile({ batchId, tile, payable }: { batchId: string; tile: MonthTile; pa
     <>
       <Lock className="size-5 text-muted-foreground" />
       <p className="mt-2 font-medium">{label}</p>
-      <p className="text-xs text-muted-foreground">{payable ? `${items} · Pay to unlock` : `${items} · Locked`}</p>
+      <p className="text-xs text-muted-foreground">{`${items} · ${payable ? t.classes.payToUnlock : t.classes.locked}`}</p>
     </>
   );
   return payable ? (
@@ -47,7 +49,7 @@ function Tile({ batchId, tile, payable }: { batchId: string; tile: MonthTile; pa
 
 export default async function ClassesPage() {
   const user = await requireRole("STUDENT", "/dashboard/classes");
-  const batches = await studentClasses(user.id, user.examYear);
+  const [batches, t, lang] = await Promise.all([studentClasses(user.id, user.examYear), getT(), getLang()]);
   const payable = new Set(payableMonths());
   const mine = batches.filter((b) => b.mine);
   const others = batches.filter((b) => !b.mine);
@@ -57,12 +59,12 @@ export default async function ClassesPage() {
       <section key={b.id} className="rounded-2xl border bg-card p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{b.title}</h2>
-          <Badge variant="secondary">A/L {b.examYear}</Badge>
-          <span className="text-sm text-muted-foreground">{formatLkr(b.monthlyFee)} / month</span>
+          <Badge variant="secondary">{t.common.alYear(b.examYear)}</Badge>
+          <span className="text-sm text-muted-foreground">{t.classes.perMonth(formatLkr(b.monthlyFee))}</span>
         </div>
         <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4")}>
-          {b.months.map((t) => (
-            <Tile key={t.month} batchId={b.id} tile={t} payable={payable.has(t.month)} />
+          {b.months.map((m) => (
+            <Tile key={m.month} batchId={b.id} tile={m} payable={payable.has(m.month)} t={t} lang={lang} />
           ))}
         </div>
       </section>
@@ -70,14 +72,14 @@ export default async function ClassesPage() {
 
   return (
     <>
-      <PageHeader title="My classes" description="Each month unlocks when your card for that month is active." />
+      <PageHeader title={t.classes.title} description={t.classes.description} />
       {batches.length === 0 && (
-        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">No classes are open yet.</p>
+        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{t.classes.none}</p>
       )}
       <div className="space-y-4">{section(mine)}</div>
       {others.length > 0 && (
         <>
-          <h2 className="mb-3 mt-8 text-sm font-medium text-muted-foreground">Other batches</h2>
+          <h2 className="mb-3 mt-8 text-sm font-medium text-muted-foreground">{t.classes.others}</h2>
           <div className="space-y-4">{section(others)}</div>
         </>
       )}

@@ -4,6 +4,7 @@ import { LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { Logo } from "@/components/site/logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { signOut } from "@/lib/auth/client";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV, isActive, STUDENT_NAV, type NavItem } from "./nav";
 
@@ -26,7 +28,13 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 }
 
+function useLabel() {
+  const t = useT();
+  return (item: NavItem) => (item.key ? t.nav[item.key] : item.label);
+}
+
 function SideNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+  const label = useLabel();
   return (
     <nav className="space-y-1">
       {items.map((item) => {
@@ -43,7 +51,7 @@ function SideNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
             )}
           >
             <item.icon className="size-[18px]" />
-            {item.label}
+            {label(item)}
           </Link>
         );
       })}
@@ -52,6 +60,7 @@ function SideNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
 }
 
 function UserMenu({ user }: { user: ShellUser }) {
+  const t = useT();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,7 +77,7 @@ function UserMenu({ user }: { user: ShellUser }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut("/")}>
-          <LogOut /> Log out
+          <LogOut /> {t.nav.logout}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -94,6 +103,8 @@ export function AppShell({
   const items = area === "admin" ? ADMIN_NAV : STUDENT_NAV;
   const home = area === "admin" ? "/admin" : "/dashboard";
   const [open, setOpen] = useState(false);
+  const t = useT();
+  const label = useLabel();
 
   return (
     <div className="flex min-h-dvh">
@@ -106,7 +117,7 @@ export function AppShell({
           <SideNav items={items} pathname={pathname} />
         </div>
         <Button variant="ghost" className="justify-start text-muted-foreground" onClick={() => void signOut("/")}>
-          <LogOut /> Log out
+          <LogOut /> {t.nav.logout}
         </Button>
       </aside>
 
@@ -133,7 +144,10 @@ export function AppShell({
               <Logo name={siteName} href={home} />
             </div>
           </div>
-          <UserMenu user={user} />
+          <div className="flex items-center gap-2">
+            {area === "student" && <LanguageSwitch />}
+            <UserMenu user={user} />
+          </div>
         </header>
 
         <main className={cn("flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", area === "student" && "pb-24 lg:pb-8")}>
@@ -155,7 +169,7 @@ export function AppShell({
                   )}
                 >
                   <item.icon className="size-5" />
-                  {item.label}
+                  {label(item)}
                 </Link>
               );
             })}

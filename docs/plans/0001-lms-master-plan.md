@@ -116,10 +116,10 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 
 ## Phase 8 — announcements, accounts, Sinhala, tests
 
-- 8.1 Announcements (D-32): model, `/admin/announcements`, dashboard list, optional SMS broadcast.
-- 8.2 Payment CSV export (D-33) and backups (D-34): export route + button, `scripts/backup.sh`, `docs/backups.md`.
-- 8.3 Sinhala student interface (D-35): dictionaries, `getT`/`useT`, switcher, student pages and auth forms.
-- 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above.
+- [x] 8.1 Announcements (D-32): model, `/admin/announcements`, dashboard list, optional SMS broadcast.
+- [x] 8.2 Payment CSV export (D-33) and backups (D-34): export route + button, `scripts/backup.sh`, `docs/backups.md`.
+- [x] 8.3 Sinhala student interface (D-35): dictionaries, `getT`/`useT`, switcher, student pages and auth forms. Month names come from a fixed table (phone browsers often lack Sinhala locale data). See `docs/i18n.md`.
+- [ ] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above.
 
 ## Open questions
 

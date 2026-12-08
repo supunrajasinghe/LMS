@@ -5,23 +5,26 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { startMcqAction } from "@/lib/exams/student-actions";
+import { useMessage, useT } from "@/lib/i18n/client";
 
 export function StartExamButton({ examId, minutes }: { examId: string; minutes: number }) {
   const [pending, start] = useTransition();
+  const t = useT();
+  const tm = useMessage();
   return (
     <Button
       size="lg"
       className="h-11 px-6"
       disabled={pending}
       onClick={() => {
-        if (!confirm(`The ${minutes}-minute timer starts now and keeps running even if you close the page. Start?`)) return;
+        if (!confirm(t.exam.startConfirm(minutes))) return;
         start(async () => {
           const res = await startMcqAction(examId);
-          if (res?.error) toast.error(res.error);
+          if (res?.error) toast.error(tm(res.error));
         });
       }}
     >
-      {pending ? <Loader2 className="animate-spin" /> : <Play />} Start exam
+      {pending ? <Loader2 className="animate-spin" /> : <Play />} {t.exam.start}
     </Button>
   );
 }

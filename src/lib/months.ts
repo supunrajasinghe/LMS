@@ -20,9 +20,28 @@ export function addMonths(month: string, delta: number): string {
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
 }
 
-export function monthLabel(month: string, style: "long" | "short" = "long"): string {
+/**
+ * Sinhala month names (D-35), from a table rather than Intl: many phone
+ * browsers ship without Sinhala locale data, and the server and the browser
+ * must print the same text.
+ */
+const SI_MONTHS = ["ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි", "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්"];
+const SI_MONTHS_SHORT = ["ජන", "පෙබ", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි", "ජූලි", "අගෝ", "සැප්", "ඔක්", "නොවැ", "දෙසැ"];
+
+/** `lang` "si" gives Sinhala month names (D-35); SMS text always uses English. */
+export function monthLabel(month: string, style: "long" | "short" = "long", lang: "en" | "si" = "en"): string {
   const [y, m] = month.split("-").map(Number);
+  if (lang === "si") return `${y} ${(style === "long" ? SI_MONTHS : SI_MONTHS_SHORT)[m - 1]}`;
   return new Intl.DateTimeFormat("en-LK", { month: style, year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+}
+
+/** "8 Dec" / "දෙසැ 8" in Asia/Colombo. */
+export function dayMonth(date: Date, lang: "en" | "si" = "en"): string {
+  if (lang === "si") {
+    const [, m, d] = colomboDate(date).split("-").map(Number);
+    return `${SI_MONTHS_SHORT[m - 1]} ${d}`;
+  }
+  return new Intl.DateTimeFormat("en-LK", { day: "numeric", month: "short", timeZone: "Asia/Colombo" }).format(date);
 }
 
 /** Months a student may pay for: last month, this month and the next two. */
@@ -50,10 +69,11 @@ export function monthSpan(start: string, count: number): string[] {
 }
 
 /** "January 2027", or "Jan 2027 to Mar 2027" for consecutive months (plain ASCII: fits SMS). */
-export function monthsText(months: string[]): string {
+export function monthsText(months: string[], lang: "en" | "si" = "en"): string {
   const sorted = [...months].sort();
-  if (sorted.length <= 1) return monthLabel(sorted[0] ?? "");
-  return `${monthLabel(sorted[0], "short")} to ${monthLabel(sorted[sorted.length - 1], "short")}`;
+  if (sorted.length <= 1) return monthLabel(sorted[0] ?? "", "long", lang);
+  const [a, b] = [monthLabel(sorted[0], "short", lang), monthLabel(sorted[sorted.length - 1], "short", lang)];
+  return lang === "si" ? `${a} සිට ${b} දක්වා` : `${a} to ${b}`;
 }
 
 export function formatLkr(amount: number): string {

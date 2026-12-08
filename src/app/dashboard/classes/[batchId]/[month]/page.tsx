@@ -12,7 +12,7 @@ import { countMonthMaterials, monthMaterials } from "@/lib/classes/queries";
 import { listStudentExams } from "@/lib/exams/student-queries";
 import { isMonthKey, monthLabel, payableMonths } from "@/lib/months";
 import { youtubeEmbedUrl } from "@/lib/video";
-import { MATERIAL_TYPE_LABELS } from "@/models/Material";
+import { getLang, getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Class month" };
 
@@ -27,10 +27,12 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
   if (!isMonthKey(month)) notFound();
   const batch = await getBatch(batchId);
   if (!batch) notFound();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
+  const label = monthLabel(month, "long", lang);
 
   const back = (
     <Link href="/dashboard/classes" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-      <ArrowLeft className="size-4" /> My classes
+      <ArrowLeft className="size-4" /> {t.month.back}
     </Link>
   );
 
@@ -40,16 +42,16 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
     const payable = payableMonths().includes(month);
     return (
       <>
-        <PageHeader title={monthLabel(month)} description={batch.title}>{back}</PageHeader>
+        <PageHeader title={label} description={batch.title}>{back}</PageHeader>
         <div className="rounded-2xl border bg-card px-6 py-12 text-center">
           <Lock className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 font-semibold">This month is locked</p>
+          <p className="mt-3 font-semibold">{t.month.lockedTitle}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {count} item{count === 1 ? "" : "s"} unlock when your card for {monthLabel(month)} is active.
+            {t.month.lockedBody(t.common.items(count), label)}
           </p>
           {payable && (
             <Button asChild className="mt-5">
-              <Link href={`/dashboard/payments?batch=${batchId}&month=${month}`}>Pay for {monthLabel(month, "short")}</Link>
+              <Link href={`/dashboard/payments?batch=${batchId}&month=${month}`}>{t.month.payFor(monthLabel(month, "short", lang))}</Link>
             </Button>
           )}
         </div>
@@ -63,15 +65,15 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
 
   return (
     <>
-      <PageHeader title={monthLabel(month)} description={batch.title}>{back}</PageHeader>
+      <PageHeader title={label} description={batch.title}>{back}</PageHeader>
       {items.length === 0 && exams.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">
-          Your card is active. The teacher hasn&apos;t added this month&apos;s content yet.
+          {t.month.empty}
         </p>
       )}
       {videos.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-semibold">Lessons</h2>
+          <h2 className="mb-3 font-semibold">{t.month.lessons}</h2>
           <div className="grid gap-5 lg:grid-cols-2">
             {videos.map((v) => {
               const embed = youtubeEmbedUrl(v.videoUrl);
@@ -94,25 +96,25 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
       )}
       {exams.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-semibold">Exams</h2>
+          <h2 className="mb-3 font-semibold">{t.month.exams}</h2>
           <ExamList exams={exams} empty="" />
         </section>
       )}
       {files.length > 0 && (
         <section>
-          <h2 className="mb-3 font-semibold">Tutes & papers</h2>
+          <h2 className="mb-3 font-semibold">{t.month.tutes}</h2>
           <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
             {files.map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><FileText className="size-5" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{f.title}</p>
-                  <p className="text-xs text-muted-foreground">{MATERIAL_TYPE_LABELS[f.type]}{f.fileSize ? ` · ${size(f.fileSize)}` : ""}</p>
+                  <p className="text-xs text-muted-foreground">{t.month.types[f.type] ?? f.type}{f.fileSize ? ` · ${size(f.fileSize)}` : ""}</p>
                 </div>
                 {f.hasFile && (
                   <Button size="sm" variant="secondary" asChild>
                     {/* The link mints a 5-minute URL on each click (no shareable link). */}
-                    <a href={`/api/files/material/${f.id}`} target="_blank" rel="noreferrer"><Download /> Open</a>
+                    <a href={`/api/files/material/${f.id}`} target="_blank" rel="noreferrer"><Download /> {t.month.open}</a>
                   </Button>
                 )}
               </li>

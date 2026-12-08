@@ -12,13 +12,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
+/** `key` names the label in the student dictionary (D-35); admin labels stay English. */
+export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; key?: "home" | "classes" | "exams" | "payments" };
 
 export const STUDENT_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Home", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/classes", label: "Classes", icon: BookOpen },
-  { href: "/dashboard/exams", label: "Exams", icon: PenLine },
-  { href: "/dashboard/payments", label: "Payments", icon: Wallet },
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard, exact: true, key: "home" },
+  { href: "/dashboard/classes", label: "Classes", icon: BookOpen, key: "classes" },
+  { href: "/dashboard/exams", label: "Exams", icon: PenLine, key: "exams" },
+  { href: "/dashboard/payments", label: "Payments", icon: Wallet, key: "payments" },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
