@@ -6,21 +6,23 @@ import { StudentsTable } from "@/components/shell/students-table";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { countStudents, listStudents } from "@/lib/students/queries";
+import { adminPaymentStats } from "@/lib/cards/queries";
+import { currentMonth, formatLkr } from "@/lib/months";
 
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function AdminHome() {
   const user = await requireRole("ADMIN", "/admin");
-  const [total, recent] = await Promise.all([countStudents(), listStudents({ limit: 6 })]);
+  const [total, recent, stats] = await Promise.all([countStudents(), listStudents({ limit: 6 }), adminPaymentStats(currentMonth())]);
   return (
     <>
       <PageHeader title={`Good day, ${user.name.split(" ")[0]}`} description="Your classes at a glance." />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <StatCard label="Students" value={total} hint="Registered" icon={GraduationCap} />
-        <StatCard label="Active cards" value={0} hint="This month" icon={CalendarCheck} />
-        <StatCard label="Pending slips" value={0} hint="To approve" icon={Receipt} />
+        <StatCard label="Active cards" value={stats.activeCards} hint="This month" icon={CalendarCheck} />
+        <Link href="/admin/payments" className="contents"><StatCard label="Pending slips" value={stats.pendingSlips} hint="To approve" icon={Receipt} /></Link>
         <StatCard label="To mark" value={0} hint="Essay answers" icon={ClipboardCheck} />
-        <StatCard label="Revenue" value="Rs 0" hint="This month" icon={Wallet} />
+        <StatCard label="Revenue" value={formatLkr(stats.revenue)} hint="This month" icon={Wallet} />
       </div>
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">

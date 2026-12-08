@@ -1,5 +1,6 @@
 import "server-only";
 import { connectDb } from "@/lib/db/mongoose";
+import { storage } from "@/lib/storage";
 import { Material, MATERIAL_TYPES, type MaterialType } from "@/models/Material";
 
 export type PublicMaterial = {
@@ -14,11 +15,14 @@ export type PublicMaterial = {
   createdAt: string;
 };
 
-/** Public bucket URL for a key, or null until R2 is configured (Phase 2). */
+/** Public bucket URL for a key (R2 public domain, or the local dev driver). */
 export function publicFileUrl(key: string | null | undefined): string | null {
-  const base = process.env.R2_PUBLIC_BASE_URL;
-  if (!key || !base) return null;
-  return `${base.replace(/\/$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  if (!key) return null;
+  try {
+    return storage().publicUrl(key);
+  } catch {
+    return null;
+  }
 }
 
 export function parseMaterialType(value: unknown): MaterialType | undefined {

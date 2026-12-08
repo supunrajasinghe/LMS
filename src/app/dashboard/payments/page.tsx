@@ -1,13 +1,62 @@
+import { Landmark } from "lucide-react";
 import type { Metadata } from "next";
-import { ComingSoon, PageHeader } from "@/components/shell/page-header";
+import { SlipForm } from "@/components/payments/slip-form";
+import { StudentPaymentList } from "@/components/payments/payment-list";
+import { PageHeader } from "@/components/shell/page-header";
+import { requireRole } from "@/lib/auth/session";
+import { listBatches } from "@/lib/batches/queries";
+import { listStudentPayments } from "@/lib/cards/queries";
+import { payableMonths } from "@/lib/months";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Payments" };
 
-export default function Page() {
+export default async function PaymentsPage({ searchParams }: PageProps<"/dashboard/payments">) {
+  const user = await requireRole("STUDENT", "/dashboard/payments");
+  const sp = await searchParams;
+  const [batches, payments] = await Promise.all([listBatches({ activeOnly: true }), listStudentPayments(user.id)]);
+  const months = payableMonths();
+  const initialMonth = typeof sp.month === "string" && months.includes(sp.month) ? sp.month : undefined;
+  const initialBatch = typeof sp.batch === "string" && batches.some((b) => b.id === sp.batch) ? sp.batch : undefined;
+
   return (
     <>
-      <PageHeader title="Payments" description="Your monthly cards and bank slip uploads." />
-      <ComingSoon phase={2} what="Monthly cards and slip upload" />
+      <PageHeader title="Payments" description="Pay a month's class fee and send the slip. Your month unlocks once it's approved." />
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
+        <section className="space-y-4">
+          <div className="rounded-2xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Send a bank slip</h2>
+            {batches.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No batches are taking payments right now.</p>
+            ) : (
+              <SlipForm
+                batches={batches.map((b) => ({ id: b.id, title: b.title, monthlyFee: b.monthlyFee }))}
+                months={months}
+                initialBatch={initialBatch}
+                initialMonth={initialMonth}
+              />
+            )}
+          </div>
+          <div className="flex gap-3 rounded-2xl border bg-secondary/60 p-4 text-sm">
+            <Landmark className="mt-0.5 size-5 shrink-0 text-primary" />
+            <div>
+              <p className="font-medium">Deposit to</p>
+              <p className="text-muted-foreground">
+                {site.bank.bank}, {site.bank.branch} · {site.bank.accountName}
+                <br />
+                Account <span className="font-mono font-medium text-foreground">{site.bank.accountNumber}</span>
+              </p>
+              <p className="mt-1.5 text-muted-foreground">
+                Write your student code <span className="font-mono font-medium text-foreground">{user.studentCode}</span> on the slip. Paying cash at the class? The teacher marks it for you.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2 className="mb-3 font-semibold">History</h2>
+          <StudentPaymentList payments={payments} />
+        </section>
+      </div>
     </>
   );
 }

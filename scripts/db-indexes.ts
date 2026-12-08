@@ -7,13 +7,15 @@ import mongoose from "mongoose";
 import { ensureAuthIndexes } from "../src/lib/db/indexes";
 import { Batch } from "../src/models/Batch";
 import { Material } from "../src/models/Material";
+import { Payment } from "../src/models/Payment";
+import { StudentCard } from "../src/models/StudentCard";
 
 async function main() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set (.env.local)");
   await mongoose.connect(uri);
   await ensureAuthIndexes(mongoose.connection.getClient().db());
-  await Promise.all([Batch.syncIndexes(), Material.syncIndexes()]);
+  await Promise.all([Batch.syncIndexes(), Material.syncIndexes(), StudentCard.syncIndexes(), Payment.syncIndexes()]);
   console.log("Indexes ready.");
   await mongoose.disconnect();
 }

@@ -16,6 +16,13 @@ export const site = {
     phone: "+94 77 123 4567",
     whatsapp: "94771234567",
   },
+  /** Where students deposit the class fee (placeholder, plan 0001 Q-1). */
+  bank: {
+    bank: "Bank of Ceylon",
+    branch: "Maharagama",
+    accountName: "K. Perera",
+    accountNumber: "0001234567",
+  },
   schedule: [
     { batch: "2027 A/L Theory", day: "Saturday", time: "8.00 am – 12.00 pm", mode: "Hall + Online" },
     { batch: "2026 A/L Revision", day: "Sunday", time: "1.30 pm – 5.30 pm", mode: "Online (Zoom)" },

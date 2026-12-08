@@ -1,17 +1,8 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-export const MATERIAL_TYPES = ["TUTE", "PAST_PAPER", "MODEL_PAPER", "SYLLABUS", "VIDEO"] as const;
-export type MaterialType = (typeof MATERIAL_TYPES)[number];
-export const VISIBILITIES = ["PUBLIC", "PAID"] as const;
-export type Visibility = (typeof VISIBILITIES)[number];
+import { MATERIAL_TYPES, VISIBILITIES } from "@/lib/materials/constants";
 
-export const MATERIAL_TYPE_LABELS: Record<MaterialType, string> = {
-  TUTE: "Notes & tutes",
-  PAST_PAPER: "Past papers",
-  MODEL_PAPER: "Model papers",
-  SYLLABUS: "Syllabus",
-  VIDEO: "Videos",
-};
+export * from "@/lib/materials/constants";
 
 const paidOnly = function (this: { visibility?: string }) {
   return this.visibility === "PAID";

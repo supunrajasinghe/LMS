@@ -21,6 +21,8 @@ npm run auth:set-role -- --phone=07XXXXXXXX --role=ADMIN
 
 Students land on `/dashboard`, teachers (`ADMIN`) on `/admin`.
 
+Without `R2_*` variables, files are kept in `.data/storage` by a local driver (see [docs/storage.md](docs/storage.md), which also has the R2 CORS rule).
+
 ## Scripts
 
 | Script | What |

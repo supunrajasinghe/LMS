@@ -1,0 +1,94 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { assertRole } from "@/lib/auth/session";
+import { fieldErrorsOf, pick, type ActionState } from "@/lib/forms/state";
+import { payableMonths } from "@/lib/months";
+import { UploadError, verifyUpload } from "@/lib/uploads/server";
+import {
+  approvePayment,
+  CardError,
+  markCashPayment,
+  rejectPayment,
+  submitSlipPayment,
+} from "./service";
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/, "Choose a batch");
+
+/* ---------- student ---------- */
+
+const slipSchema = z.object({
+  batchId: objectId,
+  month: z.string().refine((m) => payableMonths().includes(m), "Choose a month"),
+  slipKey: z.string().min(1, "Upload a photo of the slip"),
+});
+
+export async function submitSlipAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const user = await assertRole("STUDENT");
+  const values = pick(form, ["batchId", "month", "slipKey"]);
+  const parsed = slipSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
+  let paymentId: string;
+  try {
+    await verifyUpload("slip", user.id, parsed.data.slipKey);
+    paymentId = await submitSlipPayment({ studentId: user.id, ...parsed.data });
+  } catch (error) {
+    if (error instanceof UploadError) return { fieldErrors: { slipKey: error.message }, values: { ...values, slipKey: "" } };
+    if (error instanceof CardError) return { error: error.message, values };
+    throw error;
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, id: paymentId, message: "Slip sent. Your card unlocks as soon as the teacher approves it." };
+}
+
+/* ---------- admin ---------- */
+
+function failure(error: unknown): { error: string } {
+  if (error instanceof CardError) return { error: error.message };
+  throw error;
+}
+
+export async function approvePaymentAction(paymentId: string): Promise<{ error?: string }> {
+  const admin = await assertRole("ADMIN");
+  try {
+    await approvePayment(paymentId, admin.id);
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+export async function rejectPaymentAction(paymentId: string, reason: string): Promise<{ error?: string }> {
+  const admin = await assertRole("ADMIN");
+  try {
+    await rejectPayment(paymentId, admin.id, reason);
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+const cashSchema = z.object({
+  studentId: z.string().regex(/^[a-f0-9]{24}$/, "Choose a student"),
+  batchId: objectId,
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month"),
+  notes: z.string().max(500),
+});
+
+export async function markCashAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await assertRole("ADMIN");
+  const values = pick(form, ["studentId", "batchId", "month", "notes"]);
+  const parsed = cashSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
+  let paymentId: string;
+  try {
+    paymentId = await markCashPayment({ ...parsed.data, adminId: admin.id });
+  } catch (error) {
+    if (error instanceof CardError) return { error: error.message, values };
+    throw error;
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true, id: paymentId, message: "Marked as paid in cash. The card is active.", values: { batchId: values.batchId, month: values.month } };
+}

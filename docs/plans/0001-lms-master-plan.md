@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phase 1 done and browser-verified 2026-12-08 (uncommitted); Phase 2 next
+Status: Phases 1–2 done and browser-verified 2026-12-08; Phase 3 next
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -25,6 +25,10 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-10 | Local dev DB: `npm run db:dev` (single-node replica set on port **27128**, data in `.data/`), app on port **4500**. | Free ports next to SalonPass (4100/27118) and RouteMate (4200/4300); a replica set allows transactions (payment approval in Phase 2). |
 | D-11 | Money is stored in **LKR rupees as integers** (`monthlyFee: 2500`). | No cents in tuition fees; PayHere takes `amount` as a 2-dp string, formatted at the edge. |
 | D-12 | Month keys are `YYYY-MM` strings in Asia/Colombo time. | Spec format; "this month" must not flip at UTC midnight. |
+| D-13 | Storage sits behind one driver interface: R2 when all `R2_*` are set, else a **local driver** (`.data/storage`, HMAC-signed 5-minute URLs via `/api/storage/*`). Production refuses the local driver unless `STORAGE_DRIVER=local`. Browser uploads go **straight to storage** with a presigned PUT; the saving action re-checks the key (owner prefix, exists, size, type). See `docs/storage.md`. | Whole flow testable without cloud credentials; no large files through the app server. |
+| D-14 | A card stays **ACTIVE after its month ends**: a paid month's content stays open. `EXPIRED` is reserved for a revoked card. A rejected slip deletes its PENDING card so the student can send another. | Students revise old months before the exam; they paid for that content. |
+| D-15 | Every payment path (slip approval, cash, later PayHere) ends in `grantCard()` inside one MongoDB transaction with the payment update (`src/lib/cards/service.ts`). Marking cash supersedes a waiting slip for the same month (the slip is rejected with "Paid in cash"). | A card is never ACTIVE without a COMPLETED payment; no double payments. |
+| D-16 | Students can pay for last month, this month and the next two; the teacher can mark cash for two months back to two ahead. Fee = the batch's `monthlyFee` at the time of payment. | Covers late and early payers without an open-ended month picker. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -40,13 +44,15 @@ Extra in Phase 1: `/admin/students` (list + search by name, email, mobile, code)
 
 ## Phase 2 — batches, materials, cards and payments
 
-- 2.1 R2 helper (`src/lib/r2.ts`): public put, private put, 5-min presigned GET, presigned PUT for browser uploads.
-- 2.2 Admin batches CRUD.
-- 2.3 Admin material uploader (PUBLIC → public bucket; PAID → private bucket + batch + month).
-- 2.4 `StudentCard` + `Payment` models; `grantCard()` service shared by slip approval, cash marking and (later) PayHere.
-- 2.5 Student slip upload (`browser-image-compression`, 1600px / 0.8 MB) and payments history.
-- 2.6 Admin slip approval queue (approve / reject with reason) and cash marking (search by name, email, phone, code).
-- 2.7 Student classes view with lock state; `/api/files/[id]` gate that checks an ACTIVE card before presigning.
+- ✅ 2.1 R2 helper (`src/lib/r2.ts`): public put, private put, 5-min presigned GET, presigned PUT for browser uploads.
+- ✅ 2.2 Admin batches CRUD.
+- ✅ 2.3 Admin material uploader (PUBLIC → public bucket; PAID → private bucket + batch + month).
+- ✅ 2.4 `StudentCard` + `Payment` models; `grantCard()` service shared by slip approval, cash marking and (later) PayHere.
+- ✅ 2.5 Student slip upload (`browser-image-compression`, 1600px / 0.8 MB) and payments history.
+- ✅ 2.6 Admin slip approval queue (approve / reject with reason) and cash marking (search by name, email, phone, code).
+- ✅ 2.7 Student classes view with lock state; `/api/files/[id]` gate that checks an ACTIVE card before presigning.
+
+Phase 2 known gaps: uploads that are never saved (abandoned forms, refused duplicate slips) stay in storage — needs an orphan sweep; bank details on the payments page are placeholders (Q-1).
 
 ## Phase 3 — MCQ engine and essay marking
 
