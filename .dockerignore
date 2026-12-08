@@ -13,3 +13,7 @@ docs
 Dockerfile
 .dockerignore
 backups
+.next-e2e
+e2e
+test-results
+playwright-report

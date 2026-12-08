@@ -288,7 +288,7 @@ export async function refundPayment(paymentId: string, adminId: string, note: st
     const payment = await Payment.findOneAndUpdate(
       { _id: oid(paymentId), status: "COMPLETED", refundedAt: null },
       { $set: { refundedAt: now, refundedBy: oid(adminId), refundNote: why } },
-      { new: true, session: s },
+      { returnDocument: "after", session: s },
     );
     if (!payment) throw new CardError("Only a paid, not yet refunded payment can be refunded.");
     await StudentCard.updateOne(

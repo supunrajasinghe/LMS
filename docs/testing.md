@@ -1,0 +1,56 @@
+# Tests
+
+## Unit tests
+
+```bash
+npm test
+```
+
+Vitest, `tests/**/*.test.ts`: pure logic (months, money, CSV, SMS text,
+OTP, dictionaries). No database or server needed.
+
+## End-to-end tests
+
+```bash
+npm run e2e
+```
+
+Playwright drives a phone-sized Chromium (Pixel 7) through the flows that
+matter (plan 0001, D-36):
+
+| Spec | Flow |
+|------|------|
+| `auth.setup.ts` | Teacher and student register with the SMS code; the teacher is made ADMIN and creates a batch |
+| `01-auth.spec.ts` | Wrong password, the Sinhala switch on sign-in, forgot password with a code |
+| `02-payments.spec.ts` | Student sends a bank slip, teacher approves, month unlocks; CSV export |
+| `03-exams.spec.ts` | Timed MCQ with instant marks; essay photo upload marked by the teacher |
+| `04-announcements.spec.ts` | Teacher posts to the batch; the student sees it in English and Sinhala |
+
+### What it runs against
+
+The tests never touch dev data. `playwright.config.ts` starts a second dev
+server on port 4510 with:
+
+- database `lms_e2e` on the dev replica set (`npm run db:dev` must be running);
+  `e2e/reset.mjs` drops it before the server starts, and refuses any other
+  database name;
+- build folder `.next-e2e`, so it can run next to `npm run dev` on 4500;
+- file storage in `.data/e2e-storage` (the local storage driver);
+- `SMS_PROVIDER=console` with `SMS_TEST_OUTBOX=1`: every SMS also goes to
+  the `sms_outbox` collection, where the tests read the codes. The console
+  provider refuses to start in production, so this cannot leak there;
+- PayHere switched off (`PAYHERE_MERCHANT_ID` empty).
+
+Exams are seeded straight into the database (the builder UI is not part of
+these flows). Everything else goes through the pages.
+
+Set `E2E_MONGODB_URI` to use another database; its name must still be
+`lms_e2e`.
+
+### When a test fails
+
+`npx playwright show-report` opens the HTML report. Failed tests keep a
+trace: `npx playwright show-trace test-results/<test>/trace.zip`.
+
+The Playwright version is pinned (1.64) to match the Chromium build already
+on the development Mac. After upgrading it, run `npx playwright install chromium`.

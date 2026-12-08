@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–7 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
+Status: Phases 1–8 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -119,7 +119,7 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 - [x] 8.1 Announcements (D-32): model, `/admin/announcements`, dashboard list, optional SMS broadcast.
 - [x] 8.2 Payment CSV export (D-33) and backups (D-34): export route + button, `scripts/backup.sh`, `docs/backups.md`.
 - [x] 8.3 Sinhala student interface (D-35): dictionaries, `getT`/`useT`, switcher, student pages and auth forms. Month names come from a fixed table (phone browsers often lack Sinhala locale data). See `docs/i18n.md`.
-- [ ] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above.
+- [x] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above. 10 tests, about 25 s; see `docs/testing.md`.
 
 ## Open questions
 

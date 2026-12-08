@@ -110,7 +110,7 @@ async function gradeAttempt(sub: SubmissionLean, exam: ExamLean): Promise<Submis
   const updated = await Submission.findOneAndUpdate(
     { _id: sub._id, status: "IN_PROGRESS" },
     { $set: { status: "GRADED", score, totalMarks, submittedAt, gradedAt: submittedAt } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean<SubmissionLean>();
   return updated ?? (await Submission.findById(sub._id).lean<SubmissionLean>())!;
 }

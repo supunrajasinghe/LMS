@@ -5,11 +5,16 @@ import path from "node:path";
 import { PRIVATE_URL_TTL_SECONDS, UPLOAD_URL_TTL_SECONDS, type Bucket, type StorageDriver } from "./types";
 
 /**
- * Development stand-in for R2 (plan 0001 D-13): files under .data/storage,
- * served through /api/storage/* with the same short-lived signed-URL rules,
- * so the whole flow can be exercised without cloud credentials.
+ * Development stand-in for R2 (plan 0001 D-13): files under .data/storage
+ * (or LOCAL_STORAGE_DIR, which the end-to-end tests use), served through
+ * /api/storage/* with the same short-lived signed-URL rules, so the whole
+ * flow can be exercised without cloud credentials.
  */
-const ROOT = path.join(process.cwd(), ".data", "storage");
+// The override is marked for the build tracer: a path from the environment
+// would otherwise pull the whole project into the standalone bundle.
+const ROOT = process.env.LOCAL_STORAGE_DIR
+  ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.LOCAL_STORAGE_DIR)
+  : path.join(process.cwd(), ".data", "storage");
 
 export type LocalToken = {
   op: "get" | "put";
