@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–5 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do)
+Status: Phases 1–6 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -16,7 +16,7 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-1 | Next.js 16 (App Router, `src/`, `proxy.ts` instead of `middleware.ts`) | Spec asks for 15+; 16 is current and renames middleware to proxy. |
 | D-2 | MongoDB + Mongoose for app models; Better Auth uses the native driver through `mongodbAdapter` on the same connection | One connection pool; auth collections stay Better Auth's own. |
 | D-3 | Auth collections are prefixed `auth_*` (`auth_user`, `auth_session`, `auth_account`, `auth_verification`) | Keeps them apart from app collections, same as Gannago/SalonPass. |
-| D-4 | Sign-in with **email or mobile + password**. Mobile (Sri Lankan, stored E.164 `+947XXXXXXXX` in `auth_user.phoneNumber`, unique) is required at sign-up, email optional; with no email we store a placeholder `<digits>@phone.lms.invalid` because Better Auth needs one. A mobile login is resolved to the account's email in the sign-in action. `phoneNumber` is **our own field**, not Better Auth's `phoneNumber` plugin: that plugin refuses any number that was not OTP-verified, and there is no SMS gateway yet. Users cannot change it through `/update-user`. When OTP arrives (Q-2), switch to the plugin; the field name already matches. | Many students have no email but all have a phone. |
+| D-4 | Sign-in with **email or mobile + password**. Mobile (Sri Lankan, stored E.164 `+947XXXXXXXX` in `auth_user.phoneNumber`, unique) is required at sign-up, email optional; with no email we store a placeholder `<digits>@phone.lms.invalid` because Better Auth needs one. A mobile login is resolved to the account's email in the sign-in action. `phoneNumber` is **our own field**, not Better Auth's `phoneNumber` plugin: that plugin refuses any number that was not OTP-verified, Users cannot change it through `/update-user`. Phase 6 kept our own field and added our own SMS code flow (D-24 – D-27) rather than switching to the plugin. | Many students have no email but all have a phone. |
 | D-5 | `role` (`STUDENT`/`ADMIN`) and `studentCode` are server-set fields (`input: false`). The first admin is promoted with `npm run auth:set-role`. | A sign-up form must never be able to choose its role. |
 | D-6 | `studentCode` = `STU-<examYear>-<seq>` (3+ digits, per exam year), from an atomic `$inc` on a `counters` collection inside the user-create hook. Admins get none. | Matches the spec example `STU-2026-001`; no race on concurrent sign-ups. |
 | D-7 | `cacheComponents` off; pages that touch the DB are dynamic. | Almost every page reads the session; Docker builds on Dokploy cannot reach the DB. |
@@ -88,7 +88,7 @@ Phase 4 still to do (owner): sandbox payment end to end on a public URL, then th
 - ✅ 5.3 Unused-upload sweep at `/admin/storage` (D-23; a page, not a script, because the storage drivers are server-only and the image has no scripts), using a new `list(bucket, prefix)` on both drivers.
 - ✅ 5.4 Small fixes: the essay "Send N page(s) again" button stays disabled until the pages change.
 
-Not in Phase 5: PDF answer uploads, SMS OTP (Q-2), multi-month payments (Q-3).
+Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month payments (Q-3).
 
 ## Phase 6 — SMS codes (Q-2)
 
