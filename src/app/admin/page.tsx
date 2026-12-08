@@ -6,14 +6,21 @@ import { StudentsTable } from "@/components/shell/students-table";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { countStudents, listStudents } from "@/lib/students/queries";
-import { adminPaymentStats } from "@/lib/cards/queries";
+import { adminPaymentStats, revenueByMonth } from "@/lib/cards/queries";
+import { RevenueChart } from "@/components/admin/revenue-chart";
 import { currentMonth, formatLkr } from "@/lib/months";
 
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function AdminHome() {
   const user = await requireRole("ADMIN", "/admin");
-  const [total, recent, stats] = await Promise.all([countStudents(), listStudents({ limit: 6 }), adminPaymentStats(currentMonth())]);
+  const month = currentMonth();
+  const [total, recent, stats, revenue] = await Promise.all([
+    countStudents(),
+    listStudents({ limit: 6 }),
+    adminPaymentStats(month),
+    revenueByMonth(month),
+  ]);
   return (
     <>
       <PageHeader title={`Good day, ${user.name.split(" ")[0]}`} description="Your classes at a glance." />
@@ -23,6 +30,9 @@ export default async function AdminHome() {
         <Link href="/admin/payments" className="contents"><StatCard label="Pending slips" value={stats.pendingSlips} hint="To approve" icon={Receipt} /></Link>
         <Link href="/admin/submissions" className="contents"><StatCard label="To mark" value={stats.toMark} hint="Essay answers" icon={ClipboardCheck} /></Link>
         <StatCard label="Revenue" value={formatLkr(stats.revenue)} hint="This month" icon={Wallet} />
+      </div>
+      <div className="mt-6">
+        <RevenueChart data={revenue} />
       </div>
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">

@@ -21,8 +21,10 @@ const paymentSchema = new Schema(
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     status: { type: String, enum: PAYMENT_STATUSES, required: true },
     slipR2Key: { type: String },
-    /** Reserved for Phase 4 (PayHere webhook). */
+    /** PayHere (D-19): our order id, PayHere's payment id and the last notify status_code. */
     payhereOrderId: { type: String },
+    payherePaymentId: { type: String },
+    payhereStatus: { type: Number },
     verifiedBy: { type: Schema.Types.ObjectId },
     verifiedAt: { type: Date },
     notes: { type: String, maxlength: 500 },

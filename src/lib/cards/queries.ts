@@ -2,7 +2,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { getDb } from "@/lib/db/mongo";
 import { connectDb } from "@/lib/db/mongoose";
-import { monthRange } from "@/lib/months";
+import { addMonths, monthRange } from "@/lib/months";
 import { Batch } from "@/models/Batch";
 import { Payment, type PaymentMethod, type PaymentStatus } from "@/models/Payment";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
@@ -82,12 +82,17 @@ async function attachStudents(rows: PaymentRow[], payments: PaymentLean[]): Prom
   });
 }
 
+/** PayHere checkouts that never completed are not payments; chargebacks stay visible. */
+const HIDE_UNPAID_ONLINE = {
+  $nor: [{ method: "PAYHERE" as const, status: { $ne: "COMPLETED" as const }, payhereStatus: { $ne: -3 } }],
+};
+
 /* ---------- student ---------- */
 
 export async function listStudentPayments(studentId: string): Promise<PaymentRow[]> {
   await connectDb();
   const [payments, titles] = await Promise.all([
-    Payment.find({ studentId: new Types.ObjectId(studentId) }).sort({ createdAt: -1 }).limit(100).lean<PaymentLean[]>(),
+    Payment.find({ studentId: new Types.ObjectId(studentId), ...HIDE_UNPAID_ONLINE }).sort({ createdAt: -1 }).limit(100).lean<PaymentLean[]>(),
     batchTitles(),
   ]);
   return payments.map((p) => toRow(p, titles));
@@ -115,7 +120,7 @@ export async function listPendingSlips(): Promise<PaymentRow[]> {
 export async function listRecentPayments(limit = 30): Promise<PaymentRow[]> {
   await connectDb();
   const [payments, titles] = await Promise.all([
-    Payment.find({ status: { $ne: "PENDING" } }).sort({ verifiedAt: -1, createdAt: -1 }).limit(limit).lean<PaymentLean[]>(),
+    Payment.find({ status: { $ne: "PENDING" }, ...HIDE_UNPAID_ONLINE }).sort({ verifiedAt: -1, createdAt: -1 }).limit(limit).lean<PaymentLean[]>(),
     batchTitles(),
   ]);
   return attachStudents(payments.map((p) => toRow(p, titles)), payments);
@@ -134,4 +139,28 @@ export async function adminPaymentStats(month: string) {
     Submission.countDocuments({ status: "SUBMITTED" }),
   ]);
   return { activeCards, pendingSlips, revenue: revenue[0]?.total ?? 0, toMark };
+}
+
+export type MonthRevenue = { month: string; total: number; byMethod: Record<PaymentMethod, number> };
+
+/** Completed payments per Colombo month (by when they were completed), oldest first. */
+export async function revenueByMonth(lastMonth: string, count = 6): Promise<MonthRevenue[]> {
+  await connectDb();
+  const months = Array.from({ length: count }, (_, i) => addMonths(lastMonth, i - count + 1));
+  const { start } = monthRange(months[0]);
+  const { end } = monthRange(lastMonth);
+  const rows = await Payment.aggregate<{ _id: { month: string; method: PaymentMethod }; total: number }>([
+    { $match: { status: "COMPLETED", verifiedAt: { $gte: start, $lt: end } } },
+    {
+      $group: {
+        _id: { month: { $dateToString: { date: "$verifiedAt", format: "%Y-%m", timezone: "Asia/Colombo" } }, method: "$method" },
+        total: { $sum: "$amount" },
+      },
+    },
+  ]);
+  return months.map((month) => {
+    const byMethod: Record<PaymentMethod, number> = { BANK_SLIP: 0, CASH: 0, PAYHERE: 0 };
+    for (const r of rows) if (r._id.month === month) byMethod[r._id.method] += r.total;
+    return { month, total: byMethod.BANK_SLIP + byMethod.CASH + byMethod.PAYHERE, byMethod };
+  });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { CreditCard, Loader2 } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/auth/field";
@@ -9,6 +9,7 @@ import { FileUpload } from "@/components/uploads/file-upload";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { submitSlipAction } from "@/lib/cards/actions";
+import { startPayhereAction } from "@/lib/payhere/actions";
 import type { ActionState } from "@/lib/forms/state";
 import { formatLkr, monthLabel } from "@/lib/months";
 import type { UploadResult } from "@/lib/uploads/client";
@@ -18,6 +19,8 @@ type Props = {
   months: string[];
   initialBatch?: string;
   initialMonth?: string;
+  /** Show "Pay online" (PayHere configured, D-19). */
+  payOnline?: boolean;
 };
 
 export function SlipForm(props: Props) {
@@ -33,6 +36,7 @@ function SlipFields({
   months,
   initialBatch,
   initialMonth,
+  payOnline,
   state,
   action,
   pending,
@@ -40,7 +44,10 @@ function SlipFields({
   const v = state.ok ? {} : (state.values ?? {});
   const err = state.fieldErrors ?? {};
   const [batchId, setBatchId] = useState(v.batchId || initialBatch || (batches.length === 1 ? batches[0].id : ""));
+  const [month, setMonth] = useState(v.month || initialMonth || months[1]);
   const [slip, setSlip] = useState<UploadResult | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
   const fee = batches.find((b) => b.id === batchId)?.monthlyFee;
 
   return (
@@ -54,7 +61,7 @@ function SlipFields({
           </NativeSelect>
         </Field>
         <Field id="month" label="Month" error={err.month}>
-          <NativeSelect id="month" name="month" defaultValue={v.month || initialMonth || months[1]} aria-invalid={Boolean(err.month)}>
+          <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-invalid={Boolean(err.month)}>
             {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
           </NativeSelect>
         </Field>
@@ -63,6 +70,33 @@ function SlipFields({
         <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
           Class fee: <span className="font-semibold">{formatLkr(fee)}</span>
         </p>
+      )}
+      {payOnline && (
+        <div className="space-y-2">
+          <FormAlert message={payError ?? undefined} />
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={!batchId || paying}
+            onClick={async () => {
+              setPayError(null);
+              setPaying(true);
+              const res = await startPayhereAction(batchId, month);
+              if (!res.ok) {
+                setPayError(res.error);
+                setPaying(false);
+                return;
+              }
+              postToPayhere(res.form.action, res.form.fields);
+            }}
+          >
+            {paying ? <Loader2 className="animate-spin" /> : <CreditCard />} Pay {fee !== undefined ? formatLkr(fee) : ""} online
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">Card, eZ Cash or mCash via PayHere — your month unlocks straight away.</p>
+          <div className="flex items-center gap-3 pt-2 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> or send a bank slip <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
       )}
       <Field id="slipKey" label="Bank slip photo" error={err.slipKey}>
         <FileUpload
@@ -77,9 +111,25 @@ function SlipFields({
         />
         <input type="hidden" name="slipKey" value={slip?.key ?? ""} />
       </Field>
-      <Button type="submit" className="h-11 w-full" disabled={pending}>
+      <Button type="submit" variant={payOnline ? "outline" : "default"} className="h-11 w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} Send slip for approval
       </Button>
     </form>
   );
+}
+
+/** PayHere takes a classic form POST; build one and submit it. */
+function postToPayhere(action: string, fields: Record<string, string>) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = action;
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
 }

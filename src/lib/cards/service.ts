@@ -72,7 +72,7 @@ export async function submitSlipPayment(input: {
     const key = { studentId, batchId, month: input.month };
     const card = await StudentCard.findOne(key).session(s).lean();
     if (card?.status === "ACTIVE") throw new CardError("You already have an active card for this month.");
-    if (await Payment.exists({ ...key, status: "PENDING" }).session(s)) {
+    if (await Payment.exists({ ...key, method: "BANK_SLIP", status: "PENDING" }).session(s)) {
       throw new CardError("A slip for this month is already waiting for approval.");
     }
     const [payment] = await Payment.create(
@@ -89,7 +89,7 @@ export async function submitSlipPayment(input: {
 export async function approvePayment(paymentId: string, adminId: string) {
   return inTransaction(async (s) => {
     const payment = await Payment.findOneAndUpdate(
-      { _id: oid(paymentId), status: "PENDING" },
+      { _id: oid(paymentId), method: "BANK_SLIP", status: "PENDING" },
       { $set: { status: "COMPLETED", verifiedBy: oid(adminId), verifiedAt: new Date() } },
       { new: true, session: s },
     );
@@ -103,7 +103,7 @@ export async function rejectPayment(paymentId: string, adminId: string, reason: 
   if (why.length < 3) throw new CardError("Give the student a reason.");
   return inTransaction(async (s) => {
     const payment = await Payment.findOneAndUpdate(
-      { _id: oid(paymentId), status: "PENDING" },
+      { _id: oid(paymentId), method: "BANK_SLIP", status: "PENDING" },
       { $set: { status: "REJECTED", verifiedBy: oid(adminId), verifiedAt: new Date(), rejectionReason: why } },
       { new: true, session: s },
     );
@@ -137,7 +137,7 @@ export async function markCashPayment(input: {
     const now = new Date();
     // A slip still waiting for the same month is superseded by the cash payment.
     await Payment.updateMany(
-      { ...key, status: "PENDING" },
+      { ...key, method: "BANK_SLIP", status: "PENDING" },
       { $set: { status: "REJECTED", verifiedBy: adminId, verifiedAt: now, rejectionReason: "Paid in cash at the class instead." } },
       { session: s },
     );

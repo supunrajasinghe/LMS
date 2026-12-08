@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/session";
 import { listBatches } from "@/lib/batches/queries";
 import { listStudentPayments } from "@/lib/cards/queries";
 import { payableMonths } from "@/lib/months";
+import { payhereEnabled } from "@/lib/payhere/config";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Payments" };
@@ -17,15 +18,25 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
   const [batches, payments] = await Promise.all([listBatches({ activeOnly: true }), listStudentPayments(user.id)]);
   const months = payableMonths();
   const initialMonth = typeof sp.month === "string" && months.includes(sp.month) ? sp.month : undefined;
+  const payOnline = payhereEnabled();
+  const cancelled = typeof sp.cancelled === "string";
   const initialBatch = typeof sp.batch === "string" && batches.some((b) => b.id === sp.batch) ? sp.batch : undefined;
 
   return (
     <>
-      <PageHeader title="Payments" description="Pay a month's class fee and send the slip. Your month unlocks once it's approved." />
+      <PageHeader
+        title="Payments"
+        description={payOnline ? "Pay a month's class fee online, or send a bank slip for the teacher to approve." : "Pay a month's class fee and send the slip. Your month unlocks once it's approved."}
+      />
+      {cancelled && (
+        <p className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          The online payment was cancelled — nothing was charged. You can try again or send a bank slip.
+        </p>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
         <section className="space-y-4">
           <div className="rounded-2xl border bg-card p-5">
-            <h2 className="mb-4 font-semibold">Send a bank slip</h2>
+            <h2 className="mb-4 font-semibold">{payOnline ? "Pay for a month" : "Send a bank slip"}</h2>
             {batches.length === 0 ? (
               <p className="text-sm text-muted-foreground">No batches are taking payments right now.</p>
             ) : (
@@ -34,6 +45,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
                 months={months}
                 initialBatch={initialBatch}
                 initialMonth={initialMonth}
+                payOnline={payOnline}
               />
             )}
           </div>

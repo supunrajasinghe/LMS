@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Sinhala } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { appUrl } from "@/lib/app-url";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -15,6 +16,10 @@ const sinhala = Noto_Sans_Sinhala({
 export const metadata: Metadata = {
   title: { default: site.name, template: `%s · ${site.name}` },
   description: site.tagline,
+  metadataBase: new URL(appUrl()),
+  applicationName: site.name,
+  openGraph: { type: "website", siteName: site.name, title: site.name, description: site.tagline, locale: "en_LK" },
+  twitter: { card: "summary", title: site.name, description: site.tagline },
 };
 
 export const viewport: Viewport = {

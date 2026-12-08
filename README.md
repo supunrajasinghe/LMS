@@ -21,6 +21,8 @@ npm run auth:set-role -- --phone=07XXXXXXXX --role=ADMIN
 
 Students land on `/dashboard`, teachers (`ADMIN`) on `/admin`.
 
+Online payments: [docs/payments.md](docs/payments.md). Deploying: [docs/deploy.md](docs/deploy.md).
+
 Without `R2_*` variables, files are kept in `.data/storage` by a local driver (see [docs/storage.md](docs/storage.md), which also has the R2 CORS rule).
 
 ## Scripts
@@ -32,4 +34,5 @@ Without `R2_*` variables, files are kept in `.data/storage` by a local driver (s
 | `db:dev` | Local single-node replica set (no MongoDB install needed) |
 | `db:indexes` | Auth + model indexes (also run on server start) |
 | `seed:demo` | Demo batches and free materials (local DB only) |
+| `payhere:notify` | Fake a signed PayHere notify against the local app ([docs/payments.md](docs/payments.md)) |
 | `auth:set-role` | `--email=…` or `--phone=…` with `--role=ADMIN\|STUDENT`; clears that user's sessions |

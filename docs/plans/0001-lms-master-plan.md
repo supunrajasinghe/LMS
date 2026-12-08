@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–3 done and browser-verified 2026-12-08; Phase 4 (PayHere) next
+Status: Phases 1–4 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -31,6 +31,9 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-16 | Students can pay for last month, this month and the next two; the teacher can mark cash for two months back to two ahead. Fee = the batch's `monthlyFee` at the time of payment. | Covers late and early payers without an open-ended month picker. |
 | D-17 | One submission per student per exam (unique `{examId, studentId}`). Once any student has started an exam its questions and answers are locked; title, instructions and publishing stay editable. An exam with submissions cannot be deleted. Essay answers can be re-sent until the teacher marks them. | Marks stay comparable across students and a later edit can never re-grade work already done. |
 | D-18 | The server holds the MCQ clock (`deadlineAt`) with a 30 s grace for slow networks. Each tap saves one answer atomically; an attempt past its deadline is graded with what was saved, on the next read. Correct answers and explanations never reach the player — only the review after grading. | Closing the tab or changing the device clock cannot buy extra time, and nothing in the page source gives the answers away. |
+| D-19 | PayHere is off until `PAYHERE_MERCHANT_ID` and `PAYHERE_MERCHANT_SECRET` are set (`PAYHERE_MODE` picks sandbox/live). Checkout records a PENDING `PAYHERE` payment only; the card is untouched until the notify. Online attempts that never complete are hidden from history. | The app ships before a live merchant exists; abandoned checkouts must not block slips or clutter the lists. |
+| D-20 | Only the server-to-server notify completes a PayHere payment: md5sig + our merchant id + the order's exact amount and LKR. `2` → COMPLETED + `grantCard()` in one transaction (a waiting slip for that month is closed); `-1/-2` → REJECTED; `-3` → REJECTED and the card it paid for EXPIRED. A second payment for an ACTIVE month is kept and flagged for refund. | The return URL is browser-controlled; a forged or replayed notify must not unlock anything. |
+| D-21 | Production image: Dockerfile with node:22-slim standalone, port 4500, `/api/health` (pings MongoDB), no DB or secrets at build time. `eslint` stays on 9 and `@types/node` on 22 so `npm ci` in the image accepts the peer ranges. | Dokploy builds from the Dockerfile; `npm ci` in the image is stricter than local npm. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -67,8 +70,10 @@ Phase 3 known gaps: no orphan sweep for abandoned question pictures or answer ph
 
 ## Phase 4 — PayHere and polish
 
-- 4.1 Checkout initiation (server builds the hash), `/api/webhooks/payhere` with `md5sig` check, `status_code === 2` → `grantCard()`.
-- 4.2 Dashboard analytics, empty states, SEO, Dockerfile for Dokploy.
+- ✅ 4.1 Checkout (server-built hash), `/api/webhooks/payhere` with `md5sig` + amount check, `status_code === 2` → `grantCard()`; return page; `npm run payhere:notify` simulator; docs/payments.md.
+- ✅ 4.2 Admin revenue-by-month chart (6 months, method split), robots/sitemap/Open Graph, noindex on `/dashboard` and `/admin`, Dockerfile + `/api/health` for Dokploy (docs/deploy.md).
+
+Phase 4 still to do (owner): sandbox payment end to end on a public URL, then the live merchant (docs/payments.md "Going live"); no in-app refund button.
 
 ## Open questions
 
