@@ -75,6 +75,15 @@ Phase 3 known gaps: no orphan sweep for abandoned question pictures or answer ph
 
 Phase 4 still to do (owner): sandbox payment end to end on a public URL, then the live merchant (docs/payments.md "Going live"); no in-app refund button.
 
+## Phase 5 — teacher tools and cleanup (planned 2026-12-08, not started)
+
+- 5.1 Student profile `/admin/students/[id]` (rows in the Students table link to it): details, cards by batch × month, payments, exam results.
+- 5.2 Revoke a card (ACTIVE → EXPIRED with a note) and restore it only while its payment is COMPLETED; "Mark refunded" on a payment (`refundedAt`, `refundedBy`, `refundNote`), which revokes the card that payment paid for and drops it from revenue. Needed for PayHere double payments and chargebacks handled outside the app.
+- 5.3 Orphan upload sweep: `npm run storage:sweep` (dry run by default, `--delete` to remove) lists objects under the upload prefixes (`slips/`, `answers/`, `materials/`, `exams/`, `corrected/`) older than 24 h that no record points at. Needs a `list(bucket, prefix)` method on both storage drivers.
+- 5.4 Small fixes: the essay "Send N page(s) again" button stays disabled until the pages change.
+
+Not in Phase 5: PDF answer uploads, SMS OTP (Q-2), multi-month payments (Q-3).
+
 ## Open questions
 
 - Q-1 Teacher/institute name, subject, photo and class schedule for the home page (placeholder copy for now).
