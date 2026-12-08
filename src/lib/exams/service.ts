@@ -161,7 +161,7 @@ export async function gradeEssay(input: {
   await connectDb();
   const sub = await Submission.findById(input.submissionId).lean<SubmissionLean>();
   if (!sub || (sub.status !== "SUBMITTED" && sub.status !== "GRADED")) throw new ExamError("Nothing to mark.");
-  const exam = await Exam.findById(sub.examId, { type: 1, totalMarks: 1 }).lean();
+  const exam = await Exam.findById(sub.examId, { type: 1, totalMarks: 1, title: 1 }).lean();
   if (!exam || exam.type !== "ESSAY") throw new ExamError("Not an essay paper.");
   const total = exam.totalMarks ?? sub.totalMarks ?? 100;
   if (!Number.isFinite(input.score) || input.score < 0 || input.score > total) {
@@ -184,4 +184,6 @@ export async function gradeEssay(input: {
   );
   const dropped = (sub.correctedImageR2Keys ?? []).filter((k) => !input.correctedKeys.includes(k));
   await Promise.all(dropped.map((k) => storage().delete("private", k).catch(() => {})));
+  // Re-marking a paper does not text the student again.
+  return { firstGrade: sub.status === "SUBMITTED", studentId: String(sub.studentId), examTitle: exam.title, score: input.score, total };
 }

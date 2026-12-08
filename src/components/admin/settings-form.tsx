@@ -194,7 +194,7 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
                 <span className="block text-sm font-medium">{NOTICE_LABELS[k].label}</span>
                 <span className="block text-xs text-muted-foreground">{NOTICE_LABELS[k].hint}</span>
               </label>
-              <Switch id={`notice-${k}`} checked={v.notices[k]} onCheckedChange={(on) => set("notices", { ...v.notices, [k]: on })} />
+              <Switch id={`notice-${k}`} aria-label={NOTICE_LABELS[k].label} checked={v.notices[k]} onCheckedChange={(on) => set("notices", { ...v.notices, [k]: on })} />
             </li>
           ))}
         </ul>

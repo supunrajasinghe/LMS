@@ -95,7 +95,24 @@ export async function approvePayment(paymentId: string, adminId: string) {
     );
     if (!payment) throw new CardError("This slip was already handled.");
     await grantCard(s, { studentId: payment.studentId, batchId: payment.batchId, month: payment.month, paymentId: payment._id });
+    return paidSummary(s, [payment]);
   });
+}
+
+/** Who paid, for what: what a notice SMS needs. */
+export type PaidSummary = { studentId: string; batchTitle: string; months: string[]; amount: number };
+
+async function paidSummary(
+  s: ClientSession,
+  payments: { studentId: Types.ObjectId; batchId: Types.ObjectId; month: string; amount: number }[],
+): Promise<PaidSummary> {
+  const batch = await Batch.findById(payments[0].batchId, { title: 1 }).session(s).lean();
+  return {
+    studentId: String(payments[0].studentId),
+    batchTitle: batch?.title ?? "your class",
+    months: payments.map((p) => p.month).sort(),
+    amount: payments.reduce((n, p) => n + p.amount, 0),
+  };
 }
 
 export async function rejectPayment(paymentId: string, adminId: string, reason: string) {
@@ -113,6 +130,7 @@ export async function rejectPayment(paymentId: string, adminId: string, reason: 
       { studentId: payment.studentId, batchId: payment.batchId, month: payment.month, status: "PENDING", paymentId: payment._id },
       { session: s },
     );
+    return { ...(await paidSummary(s, [payment])), reason: why };
   });
 }
 
@@ -154,7 +172,7 @@ export async function markCashPayment(input: {
       { session: s },
     );
     await grantCard(s, { studentId, batchId, month: input.month, paymentId: payment._id });
-    return String(payment._id);
+    return { paymentId: String(payment._id), ...(await paidSummary(s, [payment])) };
   });
 }
 

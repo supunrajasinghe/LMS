@@ -4,6 +4,8 @@ import { assertRole } from "@/lib/auth/session";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import { connectDb } from "@/lib/db/mongoose";
 import { Submission } from "@/models/Submission";
+import { noticeText } from "@/lib/sms/notice-text";
+import { notifyStudent } from "@/lib/sms/notices";
 import { ExamError, gradeEssay } from "./service";
 
 export async function gradeEssayAction(input: {
@@ -21,7 +23,8 @@ export async function gradeEssayAction(input: {
       : null;
     const known = new Set(sub?.correctedImageR2Keys ?? []);
     for (const k of input.correctedKeys) if (!known.has(k)) await verifyUpload("corrected", admin.id, k);
-    await gradeEssay({ ...input, score: Number(input.score), adminId: admin.id });
+    const r = await gradeEssay({ ...input, score: Number(input.score), adminId: admin.id });
+    if (r.firstGrade) notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
   } catch (error) {
     if (error instanceof ExamError || error instanceof UploadError) return { error: error.message };
     throw error;

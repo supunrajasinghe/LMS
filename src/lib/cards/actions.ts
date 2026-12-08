@@ -4,6 +4,8 @@ import { z } from "zod";
 import { assertRole } from "@/lib/auth/session";
 import { fieldErrorsOf, pick, type ActionState } from "@/lib/forms/state";
 import { payableMonths } from "@/lib/months";
+import { noticeText } from "@/lib/sms/notice-text";
+import { notifyStudent } from "@/lib/sms/notices";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import {
   approvePayment,
@@ -54,7 +56,8 @@ function failure(error: unknown): { error: string } {
 export async function approvePaymentAction(paymentId: string): Promise<{ error?: string }> {
   const admin = await assertRole("ADMIN");
   try {
-    await approvePayment(paymentId, admin.id);
+    const paid = await approvePayment(paymentId, admin.id);
+    notifyStudent("slipApproved", paid.studentId, (site) => noticeText.slipApproved(site, paid.batchTitle, paid.months));
   } catch (error) {
     return failure(error);
   }
@@ -65,7 +68,8 @@ export async function approvePaymentAction(paymentId: string): Promise<{ error?:
 export async function rejectPaymentAction(paymentId: string, reason: string): Promise<{ error?: string }> {
   const admin = await assertRole("ADMIN");
   try {
-    await rejectPayment(paymentId, admin.id, reason);
+    const r = await rejectPayment(paymentId, admin.id, reason);
+    notifyStudent("slipRejected", r.studentId, (site) => noticeText.slipRejected(site, r.batchTitle, r.months, r.reason));
   } catch (error) {
     return failure(error);
   }
@@ -87,7 +91,9 @@ export async function markCashAction(_prev: ActionState, form: FormData): Promis
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
   let paymentId: string;
   try {
-    paymentId = await markCashPayment({ ...parsed.data, adminId: admin.id });
+    const paid = await markCashPayment({ ...parsed.data, adminId: admin.id });
+    paymentId = paid.paymentId;
+    notifyStudent("cashRecorded", paid.studentId, (site) => noticeText.cashRecorded(site, paid.batchTitle, paid.months, paid.amount));
   } catch (error) {
     if (error instanceof CardError) return { error: error.message, values };
     throw error;

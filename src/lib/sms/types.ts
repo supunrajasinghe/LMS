@@ -1,4 +1,4 @@
-export type SmsPurpose = "signup" | "reset";
+export type SmsPurpose = "signup" | "reset" | "notice";
 
 export type SmsMessage = { to: string; text: string };
 
