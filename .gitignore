@@ -43,3 +43,6 @@ next-env.d.ts
 # local dev database
 .data/
 !.env.example
+
+# Database backups hold personal data (plan 0001 D-34)
+/backups/

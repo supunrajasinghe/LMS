@@ -21,6 +21,8 @@ Plan 0001 D-6, D-21. The repo's `Dockerfile` builds a Next.js standalone server
 - **Domain:** container port 4500, HTTPS on.
 - **Volume:** only if R2 is not set: set `STORAGE_DRIVER=local` (production refuses to start
   storage without R2 otherwise) and mount a volume at `/app/.data`. Use R2 in production.
+- **Backups:** set up Dokploy database backups to their own R2 bucket before real students sign
+  up: [docs/backups.md](backups.md) (D-34).
 - **Unused uploads:** Overview → *Storage* lists uploads older than 24 h that no record uses and
   deletes them on request (D-23).
 

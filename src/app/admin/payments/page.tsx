@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Download } from "lucide-react";
 import { CashForm } from "@/components/admin/cash-form";
 import { SlipQueue } from "@/components/admin/slip-queue";
 import { StatusBadge } from "@/components/payments/status-badge";
 import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { listBatches } from "@/lib/batches/queries";
 import { listPendingSlips, listRecentPayments } from "@/lib/cards/queries";
@@ -58,6 +60,21 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
         </div>
       )}
 
+      {tab === "history" && (
+        <form action="/api/admin/payments/export" method="get" className="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border bg-card p-4">
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">Download payments received in</span>
+            <select name="month" defaultValue={currentMonth()} className="h-9 rounded-md border bg-background px-2 text-sm">
+              {Array.from({ length: 12 }, (_, i) => addMonths(currentMonth(), -i)).map((m) => (
+                <option key={m} value={m}>{monthLabel(m)}</option>
+              ))}
+            </select>
+          </label>
+          <Button type="submit" variant="outline" size="sm" className="h-9">
+            <Download /> CSV for Excel
+          </Button>
+        </form>
+      )}
       {tab === "history" &&
         (history.length === 0 ? (
           <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">No payments yet.</p>
