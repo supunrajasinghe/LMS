@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–6 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
+Status: Phases 1–7 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -104,10 +104,10 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 
 ## Phase 7 — owner tools: settings, notices, terms, PDF answers
 
-- 7.1 Editable institute details (D-28): `settings` doc, `getSite()`, `/admin/settings`, teacher photo.
-- 7.2 SMS notices (D-30): switches in settings; approve/reject/cash/marked hooks.
-- 7.3 Multi-month payments (D-29): `groupId`, month count on slip, PayHere and cash forms, grouped slip queue.
-- 7.4 PDF essay answers (D-31): `answer-pdf` intent, uploader choice, marking viewer.
+- [x] 7.1 Editable institute details (D-28): `settings` doc, `getSite()`, `/admin/settings`, teacher photo.
+- [x] 7.2 SMS notices (D-30): switches in settings; approve/reject/cash/marked hooks.
+- [x] 7.3 Multi-month payments (D-29): `groupId`, month count on slip, PayHere and cash forms, grouped slip queue.
+- [x] 7.4 PDF essay answers (D-31): `answer-pdf` intent, uploader choice, marking viewer.
 
 ## Open questions
 

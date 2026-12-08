@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Clock, Download, Lock, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Download, FileText, Lock, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +8,7 @@ import { StartExamButton } from "@/components/exams/start-button";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
-import { OPTION_LETTERS } from "@/lib/exams/constants";
+import { isPdfKey, OPTION_LETTERS } from "@/lib/exams/constants";
 import { percent } from "@/lib/exams/grading";
 import { canAccessExam, finalizeIfExpired, findSubmission, loadExam } from "@/lib/exams/service";
 import { monthLabel, payableMonths } from "@/lib/months";
@@ -169,7 +169,11 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
           {sub?.status === "SUBMITTED" && (
             <p className="mb-4 mt-2 flex items-center gap-2 rounded-lg bg-highlight/15 px-3 py-2 text-sm"><Clock className="size-4" /> Sent. You can still change the pages until the teacher marks it.</p>
           )}
-          {graded ? (
+          {graded && sub!.essayImageR2Keys!.some(isPdfKey) ? (
+            <a href={`/api/files/submission/${sub!._id}?kind=answer&n=0`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-3 rounded-xl border bg-background p-3 text-sm hover:bg-muted">
+              <FileText className="size-5 text-primary" /> <span className="font-medium">Your answer (PDF)</span>
+            </a>
+          ) : graded ? (
             <div className="mt-3 grid grid-cols-3 gap-2">
               {sub!.essayImageR2Keys!.map((_, i) => (
                 <a key={i} href={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} target="_blank" rel="noreferrer">

@@ -5,7 +5,7 @@ import { connectDb } from "@/lib/db/mongoose";
 import { storage } from "@/lib/storage";
 import { Exam, type ExamDoc } from "@/models/Exam";
 import { Submission, type SubmissionDoc } from "@/models/Submission";
-import { MAX_ANSWER_PHOTOS, MAX_CORRECTED_PHOTOS, SUBMIT_GRACE_SECONDS } from "./constants";
+import { MAX_ANSWER_PHOTOS, MAX_CORRECTED_PHOTOS, SUBMIT_GRACE_SECONDS, isPdfKey } from "./constants";
 import { gradeMcq } from "./grading";
 
 export class ExamError extends Error {}
@@ -134,8 +134,10 @@ export async function submitMcq(viewer: Viewer, examId: string): Promise<Submiss
 /** Sends (or, until marked, replaces) the answer photos. */
 export async function submitEssay(viewer: Viewer, examId: string, keys: string[]) {
   const exam = await requireExam(viewer, examId, "ESSAY");
-  if (keys.length === 0) throw new ExamError("Add at least one photo of your answers.");
+  if (keys.length === 0) throw new ExamError("Add at least one photo of your answers, or a PDF.");
   if (keys.length > MAX_ANSWER_PHOTOS) throw new ExamError(`At most ${MAX_ANSWER_PHOTOS} photos.`);
+  // Photos or one PDF, never both (D-31).
+  if (keys.some(isPdfKey) && keys.length > 1) throw new ExamError("Send either photos or one PDF, not both.");
   const existing = await findSubmission(examId, viewer.id);
   if (existing?.status === "GRADED") throw new ExamError("This paper is already marked.");
   await Submission.updateOne(

@@ -20,6 +20,15 @@ Plan 0001 D-19 – D-21. Code: `src/lib/payhere/*`, `src/app/api/webhooks/payher
    | `-3` charged back | payment REJECTED and the card it paid for becomes EXPIRED |
    Repeats are harmless. If the month was already ACTIVE (paid twice), the payment is
    kept and noted "Paid twice for this month — refund this payment".
+
+**Several months at once (D-29).** The student can pay 1–6 consecutive months in one go,
+by slip, cash or PayHere. Each month is its own `Payment` (and card), all sharing a
+`groupId`. A PayHere group is one order: the first payment holds `payhereOrderId`, the
+checkout amount is the group total, and the notify completes, rejects or charges back
+the whole group. If one of the months turned ACTIVE meanwhile, only that month is
+flagged "Paid twice". Refunds and revokes stay per month on the student's profile.
+A bank slip for several months is one item in the approval queue, approved or
+rejected as a whole. There is no term discount: the total is the monthly fee × months.
 4. The student lands on `/dashboard/payments/return?order=…`, which shows what the notify
    recorded and refreshes itself until it arrives. The return itself proves nothing.
 
@@ -48,6 +57,8 @@ Both merchant values empty → the **Pay online** button is hidden and the webho
   PayHere sandbox test card. Check that the notify reaches the server (log line
   `[payhere] notify LMS-… completed`).
 - Unit tests: `tests/payhere.test.ts` (hash, signature, amount format).
+- A multi-month order is signed with the group total by the simulator; `--order=latest`
+  picks the newest order (the group's first payment).
 
 ## Going live
 

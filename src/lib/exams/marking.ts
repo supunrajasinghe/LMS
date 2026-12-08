@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/mongo";
 import { connectDb } from "@/lib/db/mongoose";
 import { Exam } from "@/models/Exam";
 import { Submission } from "@/models/Submission";
+import { isPdfKey } from "./constants";
 
 export type MarkingRow = {
   id: string;
@@ -12,6 +13,8 @@ export type MarkingRow = {
   studentName: string;
   studentCode: string | null;
   pages: number;
+  /** The answer is one scanned PDF, not photos (D-31). */
+  pdf: boolean;
   status: "SUBMITTED" | "GRADED";
   score: number | null;
   totalMarks: number | null;
@@ -45,6 +48,7 @@ export async function listMarking(filter: { status: "SUBMITTED" | "GRADED"; exam
     studentName: students.get(String(s.studentId))?.name ?? "Deleted student",
     studentCode: students.get(String(s.studentId))?.studentCode ?? null,
     pages: s.essayImageR2Keys?.length ?? 0,
+    pdf: (s.essayImageR2Keys ?? []).some(isPdfKey),
     status: s.status as "SUBMITTED" | "GRADED",
     score: s.score ?? null,
     totalMarks: s.totalMarks ?? null,
@@ -84,6 +88,7 @@ export async function getMarking(id: string): Promise<MarkingDetail | null> {
     studentName: students.get(String(s.studentId))?.name ?? "Deleted student",
     studentCode: students.get(String(s.studentId))?.studentCode ?? null,
     pages: s.essayImageR2Keys?.length ?? 0,
+    pdf: (s.essayImageR2Keys ?? []).some(isPdfKey),
     status: s.status as "SUBMITTED" | "GRADED",
     score: s.score ?? null,
     totalMarks: s.totalMarks ?? null,

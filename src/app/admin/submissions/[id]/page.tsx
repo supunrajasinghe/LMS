@@ -23,7 +23,17 @@ export default async function MarkSubmissionPage({ params }: PageProps<"/admin/s
         </div>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
-        <PhotoViewer urls={urls} />
+        {m.pdf ? (
+          <div className="overflow-hidden rounded-2xl border bg-card">
+            <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5 text-sm">
+              <span className="font-medium">Answer (PDF)</span>
+              <a href={urls[0]} target="_blank" rel="noreferrer" className="text-primary hover:underline">Open in a new tab</a>
+            </div>
+            <iframe src={urls[0]} title="Answer PDF" className="h-[80vh] w-full bg-muted" />
+          </div>
+        ) : (
+          <PhotoViewer urls={urls} />
+        )}
         <aside className="rounded-2xl border bg-card p-5 xl:sticky xl:top-20">
           <GradeForm
             submissionId={m.id}

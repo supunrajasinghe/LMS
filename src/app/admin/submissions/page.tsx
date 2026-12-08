@@ -44,7 +44,7 @@ export default async function MarkingPage({ searchParams }: PageProps<"/admin/su
               <Link href={`/admin/submissions/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.studentName} <span className="font-mono text-xs text-muted-foreground">{r.studentCode}</span></p>
-                  <p className="truncate text-sm text-muted-foreground">{r.examTitle} · {r.pages} page{r.pages === 1 ? "" : "s"}{r.submittedAt ? ` · ${dateFmt.format(r.submittedAt)}` : ""}</p>
+                  <p className="truncate text-sm text-muted-foreground">{r.examTitle} · {r.pdf ? "PDF" : `${r.pages} page${r.pages === 1 ? "" : "s"}`}{r.submittedAt ? ` · ${dateFmt.format(r.submittedAt)}` : ""}</p>
                 </div>
                 {r.status === "GRADED" ? (
                   <span className="text-sm font-semibold tabular-nums">{r.score}/{r.totalMarks} · {percent(r.score, r.totalMarks)}%</span>

@@ -3,6 +3,7 @@
  * The server signs an upload only for a known intent and re-checks the
  * object (prefix, owner, size, type) before any record points at it.
  */
+import { MAX_ANSWER_PDF_MB } from "@/lib/exams/constants";
 import type { Bucket } from "@/lib/storage/types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -27,7 +28,7 @@ export const INTENTS = {
   /** Student's answer-sheet photo, compressed on the phone first. */
   answer: { role: "STUDENT", types: IMAGE_TYPES as readonly string[], maxBytes: 3 * 1024 * 1024 },
   /** A whole answer as one scanned PDF instead of photos (D-31). */
-  "answer-pdf": { role: "STUDENT", types: ["application/pdf"] as readonly string[], maxBytes: 20 * 1024 * 1024 },
+  "answer-pdf": { role: "STUDENT", types: ["application/pdf"] as readonly string[], maxBytes: MAX_ANSWER_PDF_MB * 1024 * 1024 },
   /** Teacher's marked/annotated answer image. */
   corrected: { role: "ADMIN", types: IMAGE_TYPES as readonly string[], maxBytes: 5 * 1024 * 1024 },
   /** Teacher photo for the home page (D-28): public bucket. */

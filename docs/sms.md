@@ -29,6 +29,24 @@ SMS_DAILY_CAP=300         # optional; most SMS per Colombo day across all number
 5. Register a test student with your own number and check the SMS arrives. Then try
    *Forgot password?* on the login page.
 
+## Notices to students (D-30)
+
+Besides codes, the app can text students when something happens. Each kind has a switch in
+**Settings → SMS notices to students**, and all are off until you turn them on:
+
+| Notice | When |
+| --- | --- |
+| Bank slip approved | You approve a slip (one SMS for a multi-month slip) |
+| Bank slip rejected | You reject a slip; the SMS includes your reason |
+| Cash payment recorded | You mark a card paid in cash |
+| Essay marked | You save marks for a paper the first time (changing marks later sends nothing) |
+
+Notices are sent after the page has answered, so a failed SMS never stops the approval
+or the marking. It is written to the server log and to `sms_log` with purpose `notice`.
+They count towards the same hourly and daily caps as codes. The wording is plain English
+so each notice is one SMS. A Sinhala reason for a rejection makes that SMS Unicode, which
+uses about three times as many credits.
+
 ## Limits and records
 
 - A code lasts **10 minutes**, allows **5 wrong tries**, and a new one can be asked for after

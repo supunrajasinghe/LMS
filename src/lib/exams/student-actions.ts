@@ -1,4 +1,5 @@
 "use server";
+import { isPdfKey } from "./constants";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertRole } from "@/lib/auth/session";
@@ -45,7 +46,7 @@ export async function submitEssayAction(examId: string, keys: string[]): Promise
   try {
     const existing = await findSubmission(examId, user.id).catch(() => null);
     const known = new Set(existing?.essayImageR2Keys ?? []);
-    for (const k of keys) if (!known.has(k)) await verifyUpload("answer", user.id, k);
+    for (const k of keys) if (!known.has(k)) await verifyUpload(isPdfKey(k) ? "answer-pdf" : "answer", user.id, k);
     await submitEssay(user, examId, keys);
   } catch (error) {
     if (error instanceof ExamError || error instanceof UploadError) return { error: error.message };
