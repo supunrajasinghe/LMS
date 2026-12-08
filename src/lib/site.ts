@@ -57,7 +57,7 @@ export const siteDefaults: SiteSettings = {
   announcement: "2027 A/L Theory classes now enrolling",
   teacher: {
     name: "Mrs. Madhushi Abesekara",
-    title: "B.A. (Hons), M.A. — A/L Political Science",
+    title: "B.A. (Special) in Political Science, Sabaragamuwa University · Master of Peace and Development Studies, University of Ruhuna",
     subject: "Political Science",
     subjectSi: "දේශපාලන විද්‍යාව",
     photoKey: null,

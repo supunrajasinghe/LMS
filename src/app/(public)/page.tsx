@@ -73,7 +73,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                 )}
                 <div>
                   <p className="font-semibold">{site.teacher.name}</p>
-                  <p className="text-sm text-muted-foreground">{site.teacher.title}</p>
+                  {/* One qualification per line: separate them with " · " in Settings. */}
+                  {site.teacher.title.split(/\s+·\s+/).filter(Boolean).map((q) => (
+                    <p key={q} className="text-sm text-muted-foreground">{q}</p>
+                  ))}
                 </div>
               </div>
               <ul className="mt-6 space-y-3 text-sm">

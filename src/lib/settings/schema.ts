@@ -14,7 +14,7 @@ export const siteSchema = z.object({
   announcement: optional(80),
   teacher: z.object({
     name: text(60, "the teacher's name"),
-    title: optional(100),
+    title: optional(200),
     subject: text(40, "the subject"),
     subjectSi: optional(40),
     photoKey: z.string().regex(/^site\/[\w-]+\.(jpg|png|webp)$/).nullable(),
