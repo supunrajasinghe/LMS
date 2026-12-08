@@ -44,3 +44,8 @@ export function monthRange(month: string): { start: Date; end: Date } {
 export function formatLkr(amount: number): string {
   return `Rs ${amount.toLocaleString("en-LK")}`;
 }
+
+/** "YYYY-MM-DD" in Asia/Colombo. */
+export function colomboDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}

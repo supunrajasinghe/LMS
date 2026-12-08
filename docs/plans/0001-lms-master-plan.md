@@ -36,6 +36,10 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-21 | Production image: Dockerfile with node:22-slim standalone, port 4500, `/api/health` (pings MongoDB), no DB or secrets at build time. `eslint` stays on 9 and `@types/node` on 22 so `npm ci` in the image accepts the peer ranges. | Dokploy builds from the Dockerfile; `npm ci` in the image is stricter than local npm. |
 | D-22 | Teachers can revoke a card (ACTIVE → EXPIRED, reason kept) and restore it only while its payment is COMPLETED and not refunded. "Mark refunded" keeps the payment COMPLETED for the record, sets `refundedAt/By/Note`, removes it from revenue and revokes the card it paid for. Money is returned outside the app (cash or PayHere dashboard). | Status values stay as the spec defines them; the record shows what happened and the books stay right. |
 | D-23 | Unused uploads are cleared by hand from *Overview → Storage* (`/admin/storage`): it lists objects under the upload prefixes older than 24 h that no record references, and deletes them (re-checked at delete time, at most 1000 per run). No cron. | Uploads land before their form is saved; 24 h keeps open forms safe; the runtime image has no scripts and Dokploy runs no crons. |
+| D-24 | SMS goes through `src/lib/sms`: `SMS_PROVIDER=console` (dev; refused in production) or `fitsms` (FitSMS.lk v4, Bearer `FITSMS_API_TOKEN`, approved `SMS_SENDER_ID` — the gateway already chosen for GannaGo). Caps: 5 per number per hour, `SMS_DAILY_CAP` (default 300) per day. `sms_log` keeps masked number, purpose, provider id, segments and errors — never the message text (it holds the code); 90-day TTL. | One cheap local gateway; caps stop SMS pumping; logs can't leak codes. |
+| D-25 | Our own codes (`otp_codes`): 6 digits, stored as an HMAC with `BETTER_AUTH_SECRET`, valid 10 min, 5 wrong tries then dead, a new code at most every 60 s; purposes `signup` and `reset`. Not Better Auth's phoneNumber plugin (D-4). | Small, testable, and fits our own `phoneNumber` field. |
+| D-26 | Sign-up needs the code sent to the mobile. The `user.create` hook consumes a verified `signup` code for that number (within 15 min), so a direct `/api/auth/sign-up/email` call cannot skip it. New users get `phoneVerifiedAt`; existing accounts are not forced to verify. | Stops anyone registering (and so blocking) someone else's number. |
+| D-27 | Forgot password by SMS at `/forgot-password`: mobile or email → code to the account's mobile → new password; every session of that user is signed out. The page answers the same whether or not the account exists: same reply, same timing (the SMS is sent after the response, its errors only logged) and one wrong-code message. | Most students have no real email (placeholder addresses), so SMS is their only way back in. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -86,8 +90,16 @@ Phase 4 still to do (owner): sandbox payment end to end on a public URL, then th
 
 Not in Phase 5: PDF answer uploads, SMS OTP (Q-2), multi-month payments (Q-3).
 
+## Phase 6 — SMS codes (Q-2)
+
+- [x] 6.1 SMS layer (D-24): console + FitSMS providers, GSM-7/Unicode segment counting, caps, `sms_log`.
+- [x] 6.2 Codes (D-25): `otp_codes` issue/verify/consume with unit tests.
+- [x] 6.3 Sign-up with mobile code (D-26): two-step register form, hook enforcement.
+- [x] 6.4 Forgot password by SMS (D-27): `/forgot-password`, link from login.
+- Owner: FitSMS account + token, approved sender ID, `SMS_PROVIDER=fitsms` in Dokploy.
+
 ## Open questions
 
 - Q-1 Teacher/institute name, subject, photo and class schedule for the home page (placeholder copy for now).
-- Q-2 SMS gateway for OTP (none wired; codes go to the server log).
+- Q-2 ~~SMS gateway for OTP~~ → FitSMS, Phase 6 (D-24 – D-27).
 - Q-3 Should a card be per batch + month only, or can one payment cover several months?

@@ -40,6 +40,9 @@ export function LoginForm({ next }: { next?: string }) {
           required
         />
       </Field>
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/forgot-password" className="text-muted-foreground hover:text-foreground hover:underline">Forgot password?</Link>
+      </p>
       <Button type="submit" className="h-11 w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} Log in
       </Button>

@@ -9,6 +9,7 @@ import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { getMongoClient } from "@/lib/db/mongo";
 import { isSriLankaMobileE164, normalizeSriLankaMobile } from "./fields";
+import { consumeVerified } from "@/lib/sms/otp";
 import { nextStudentCode } from "./studentCode";
 
 function resolveBaseURL(): string {
@@ -41,9 +42,9 @@ export const auth = betterAuth({
       // Server-set only: a sign-up request can never choose these (D-5).
       role: { type: "string", required: false, defaultValue: "STUDENT", input: false },
       studentCode: { type: "string", required: false, input: false },
-      // Our own field, not the phoneNumber plugin: that plugin only accepts
-      // OTP-verified numbers and there is no SMS gateway yet (D-4, Q-2).
+      // Our own field, not the phoneNumber plugin (D-4); verified by our own SMS code (D-26).
       phoneNumber: { type: "string", required: false },
+      phoneVerifiedAt: { type: "date", required: false, input: false },
       school: { type: "string", required: false },
       district: { type: "string", required: false },
       examYear: { type: "string", required: false },
@@ -99,12 +100,19 @@ export const auth = betterAuth({
           if (await db.collection("auth_user").findOne({ phoneNumber: phone }, { projection: { _id: 1 } })) {
             throw new APIError("BAD_REQUEST", { message: "This mobile number already has an account." });
           }
+          // D-26: only someone who received the code on this number can create the account,
+          // including a direct /api/auth/sign-up/email call. Checked last, so a refused
+          // sign-up above never burns the code.
+          if (!(await consumeVerified(phone, "signup"))) {
+            throw new APIError("BAD_REQUEST", { message: "Confirm your mobile number with the SMS code first." });
+          }
           // Every new account is a student with a code; admins are promoted later.
           const examYear = typeof user.examYear === "string" ? user.examYear : "";
           return {
             data: {
               ...user,
               phoneNumber: phone,
+              phoneVerifiedAt: new Date(),
               role: "STUDENT",
               studentCode: await nextStudentCode(db, examYear),
             },

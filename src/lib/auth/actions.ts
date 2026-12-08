@@ -8,10 +8,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db/mongo";
+import { issueCode, OtpError, verifyCode } from "@/lib/sms/otp";
+import { SmsLimitError } from "@/lib/sms";
 import { auth } from "./auth";
 import {
   DISTRICTS,
   examYearOptions,
+  formatMobile,
   homeFor,
   normalizeSriLankaMobile,
   placeholderEmailFor,
@@ -127,23 +130,86 @@ const registerSchema = z.object({
   examYear: z.string().refine((v) => examYearOptions().includes(v), "Choose your A/L exam year"),
 });
 
-export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {
+type RegisterData = z.infer<typeof registerSchema>;
+
+const REGISTER_KEYS = ["name", "mobile", "email", "password", "school", "district", "examYear"] as const;
+
+function readRegister(form: FormData) {
   const raw: Record<string, string> = {};
-  for (const key of ["name", "mobile", "email", "password", "school", "district", "examYear"]) {
-    raw[key] = String(form.get(key) ?? "");
-  }
+  for (const key of REGISTER_KEYS) raw[key] = String(form.get(key) ?? "");
   const { password: _pw, ...values } = raw; // never echo the password back
   void _pw;
-  const parsed = registerSchema.safeParse(raw);
-  if (!parsed.success) return { fieldErrors: firstErrors(parsed.error), values };
-  const data = parsed.data;
+  return { raw, values };
+}
 
+/** Field errors when the mobile or email already belong to an account. */
+async function takenErrors(data: RegisterData): Promise<Record<string, string> | null> {
   const users = getDb().collection("auth_user");
   if (await users.findOne({ phoneNumber: data.mobile }, { projection: { _id: 1 } })) {
-    return {
-      fieldErrors: { mobile: "This mobile number already has an account. Log in instead." },
-      values,
-    };
+    return { mobile: "This mobile number already has an account. Log in instead." };
+  }
+  if (data.email && (await users.findOne({ email: data.email }, { projection: { _id: 1 } }))) {
+    return { email: "This email already has an account. Log in instead." };
+  }
+  return null;
+}
+
+function smsFailure(error: unknown): string {
+  if (error instanceof OtpError || error instanceof SmsLimitError) return error.message;
+  console.error("[auth] SMS failed:", error);
+  return "We couldn't send the SMS just now. Please try again in a minute.";
+}
+
+export type SignUpState = FormState & {
+  /** "code" once the SMS was sent: the form asks for it next. */
+  step?: "details" | "code";
+  /** Where the code went, e.g. "077 123 4567". */
+  sentTo?: string;
+};
+
+/** Step 1 (D-26): check the details, then text a code to the mobile. */
+export async function startSignUpAction(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+  const { raw, values } = readRegister(form);
+  const parsed = registerSchema.safeParse(raw);
+  if (!parsed.success) return { step: "details", fieldErrors: firstErrors(parsed.error), values };
+  const taken = await takenErrors(parsed.data);
+  if (taken) return { step: "details", fieldErrors: taken, values };
+  try {
+    await issueCode(parsed.data.mobile, "signup");
+  } catch (error) {
+    if (error instanceof OtpError) return { step: "code", sentTo: formatMobile(parsed.data.mobile), values, error: error.message };
+    return { step: "details", error: smsFailure(error), values };
+  }
+  return { step: "code", sentTo: formatMobile(parsed.data.mobile), values };
+}
+
+/** Sends the sign-up code again (from the code step). */
+export async function resendSignUpCodeAction(mobile: string): Promise<{ error?: string }> {
+  const phone = normalizeSriLankaMobile(mobile);
+  if (!phone) return { error: "Enter a valid Sri Lankan mobile." };
+  if (await getDb().collection("auth_user").findOne({ phoneNumber: phone }, { projection: { _id: 1 } })) {
+    return { error: "This mobile number already has an account. Log in instead." };
+  }
+  try {
+    await issueCode(phone, "signup");
+    return {};
+  } catch (error) {
+    return { error: smsFailure(error) };
+  }
+}
+
+/** Step 2: check the code, then create the account (the user.create hook consumes the code). */
+export async function completeSignUpAction(_prev: SignUpState, form: FormData): Promise<SignUpState> {
+  const { raw, values } = readRegister(form);
+  const parsed = registerSchema.safeParse(raw);
+  if (!parsed.success) return { step: "details", fieldErrors: firstErrors(parsed.error), values };
+  const data = parsed.data;
+  const sentTo = formatMobile(data.mobile);
+  try {
+    await verifyCode(data.mobile, "signup", String(form.get("code") ?? ""));
+  } catch (error) {
+    if (error instanceof OtpError) return { step: "code", sentTo, values, fieldErrors: { code: error.message } };
+    throw error;
   }
 
   let role: string | null | undefined;
@@ -164,9 +230,9 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   } catch (error) {
     const message = apiMessage(error, "Could not create your account. Please try again.");
     if (message.includes("email already exists")) {
-      return { fieldErrors: { email: "This email already has an account. Log in instead." }, values };
+      return { step: "details", fieldErrors: { email: "This email already has an account. Log in instead." }, values };
     }
-    return { error: message, values };
+    return { step: "details", error: message, values };
   }
   redirect(landingFor(role, null));
 }
