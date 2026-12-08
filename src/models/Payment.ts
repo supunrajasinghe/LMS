@@ -21,6 +21,8 @@ const paymentSchema = new Schema(
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     status: { type: String, enum: PAYMENT_STATUSES, required: true },
     slipR2Key: { type: String },
+    /** Set on every payment of a multi-month payment (D-29): one row per month, same groupId. */
+    groupId: { type: Schema.Types.ObjectId },
     /** PayHere (D-19): our order id, PayHere's payment id and the last notify status_code. */
     payhereOrderId: { type: String },
     payherePaymentId: { type: String },
@@ -40,6 +42,7 @@ const paymentSchema = new Schema(
 paymentSchema.index({ status: 1, method: 1, createdAt: 1 });
 paymentSchema.index({ studentId: 1, createdAt: -1 });
 paymentSchema.index({ status: 1, verifiedAt: -1 });
+paymentSchema.index({ groupId: 1 }, { partialFilterExpression: { groupId: { $type: "objectId" } } });
 paymentSchema.index({ payhereOrderId: 1 }, { unique: true, partialFilterExpression: { payhereOrderId: { $type: "string" } } });
 
 export type PaymentDoc = InferSchemaType<typeof paymentSchema>;

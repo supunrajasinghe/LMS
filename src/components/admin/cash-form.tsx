@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { markCashAction } from "@/lib/cards/actions";
 import type { ActionState } from "@/lib/forms/state";
-import { formatLkr, monthLabel } from "@/lib/months";
+import { formatLkr, monthLabel, monthSpan, monthsText } from "@/lib/months";
+import { MonthCountSelect } from "@/components/payments/month-count";
 import { searchStudentsAction, type StudentHit } from "@/lib/students/actions";
 
 type Props = { batches: { id: string; title: string; monthlyFee: number }[]; months: string[]; defaultMonth: string };
@@ -45,7 +46,10 @@ function CashFields({
     return () => clearTimeout(t);
   }, [q]);
 
-  const fee = batches.find((b) => b.id === batchId)?.monthlyFee;
+  const [month, setMonth] = useState(v.month || defaultMonth);
+  const [count, setCount] = useState(1);
+  const monthly = batches.find((b) => b.id === batchId)?.monthlyFee;
+  const fee = monthly === undefined ? undefined : monthly * count;
 
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -86,16 +90,21 @@ function CashFields({
         <input type="hidden" name="studentId" value={student?.id ?? ""} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="cash-batch" label="Batch" error={err.batchId}>
-          <NativeSelect id="cash-batch" name="batchId" value={batchId} onChange={(e) => setBatchId(e.target.value)}>
-            <option value="" disabled>Choose batch</option>
-            {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-          </NativeSelect>
-        </Field>
-        <Field id="cash-month" label="Month" error={err.month}>
-          <NativeSelect id="cash-month" name="month" defaultValue={v.month || defaultMonth}>
+        <div className="sm:col-span-2">
+          <Field id="cash-batch" label="Batch" error={err.batchId}>
+            <NativeSelect id="cash-batch" name="batchId" value={batchId} onChange={(e) => setBatchId(e.target.value)}>
+              <option value="" disabled>Choose batch</option>
+              {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+            </NativeSelect>
+          </Field>
+        </div>
+        <Field id="cash-month" label={count > 1 ? "From" : "Month"} error={err.month}>
+          <NativeSelect id="cash-month" name="month" value={month} onChange={(e) => setMonth(e.target.value)}>
             {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
           </NativeSelect>
+        </Field>
+        <Field id="cash-count" label="How many months" error={err.count}>
+          <MonthCountSelect id="cash-count" value={count} onChange={setCount} />
         </Field>
       </div>
       <Field id="notes" label="Note (optional)" error={err.notes}>
@@ -103,6 +112,7 @@ function CashFields({
       </Field>
       <Button type="submit" disabled={pending || !student} className="w-full">
         {pending && <Loader2 className="animate-spin" />} Mark {fee !== undefined ? `${formatLkr(fee)} ` : ""}paid in cash
+        {count > 1 ? ` for ${monthsText(monthSpan(month, count))}` : ""}
       </Button>
     </form>
   );

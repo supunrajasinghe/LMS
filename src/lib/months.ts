@@ -41,6 +41,21 @@ export function monthRange(month: string): { start: Date; end: Date } {
   };
 }
 
+/** Most months one payment may cover (D-29). */
+export const MAX_MONTHS_PER_PAYMENT = 6;
+
+/** `count` consecutive month keys starting at `start`. */
+export function monthSpan(start: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => addMonths(start, i));
+}
+
+/** "January 2027", or "Jan 2027 to Mar 2027" for consecutive months (plain ASCII: fits SMS). */
+export function monthsText(months: string[]): string {
+  const sorted = [...months].sort();
+  if (sorted.length <= 1) return monthLabel(sorted[0] ?? "");
+  return `${monthLabel(sorted[0], "short")} to ${monthLabel(sorted[sorted.length - 1], "short")}`;
+}
+
 export function formatLkr(amount: number): string {
   return `Rs ${amount.toLocaleString("en-LK")}`;
 }

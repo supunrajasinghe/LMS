@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, currentMonth, monthRange, payableMonths } from "@/lib/months";
+import { addMonths, currentMonth, MAX_MONTHS_PER_PAYMENT, monthRange, monthSpan, monthsText, payableMonths } from "@/lib/months";
 
 describe("months (Asia/Colombo)", () => {
   it("rolls over years", () => {
@@ -17,5 +17,18 @@ describe("months (Asia/Colombo)", () => {
   });
   it("month range starts at Colombo midnight", () => {
     expect(monthRange("2026-12").start.toISOString()).toBe("2026-11-30T18:30:00.000Z");
+  });
+});
+
+describe("multi-month payments (D-29)", () => {
+  it("spans consecutive months across a year end", () => {
+    expect(monthSpan("2026-11", 4)).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
+    expect(monthSpan("2027-01", 1)).toEqual(["2027-01"]);
+    expect(monthSpan("2027-01", MAX_MONTHS_PER_PAYMENT)).toHaveLength(MAX_MONTHS_PER_PAYMENT);
+  });
+
+  it("names a range in plain ASCII", () => {
+    expect(monthsText(monthSpan("2026-12", 3))).toBe("Dec 2026 to Feb 2027");
+    expect(monthsText(["2027-05"])).toBe("May 2027");
   });
 });

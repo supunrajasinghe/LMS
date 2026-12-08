@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { formatMobile } from "@/lib/auth/fields";
 import { approvePaymentAction, rejectPaymentAction } from "@/lib/cards/actions";
 import type { PaymentRow } from "@/lib/cards/queries";
-import { formatLkr, monthLabel } from "@/lib/months";
+import { formatLkr, monthsText } from "@/lib/months";
 
 const REASONS = ["Slip is not readable", "Amount does not match the fee", "Payment not received in the account"];
 const dateFmt = new Intl.DateTimeFormat("en-LK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" });
@@ -42,7 +42,8 @@ function SlipCard({ p }: { p: PaymentRow }) {
           <p className="text-lg font-semibold tabular-nums">{formatLkr(p.amount)}</p>
         </div>
         <p className="mt-2 text-sm">
-          {p.batchTitle} · <span className="font-medium">{monthLabel(p.month)}</span>
+          {p.batchTitle} · <span className="font-medium">{monthsText(p.months)}</span>
+          {p.months.length > 1 && <span className="ml-1.5 rounded-md bg-highlight/30 px-1.5 py-0.5 text-xs font-medium">{p.months.length} months</span>}
         </p>
         <p className="text-xs text-muted-foreground">Sent {dateFmt.format(p.createdAt)}</p>
 

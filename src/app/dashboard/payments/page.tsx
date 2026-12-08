@@ -27,7 +27,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
     <>
       <PageHeader
         title="Payments"
-        description={payOnline ? "Pay a month's class fee online, or send a bank slip for the teacher to approve." : "Pay a month's class fee and send the slip. Your month unlocks once it's approved."}
+        description={payOnline ? "Pay for one month or several at once online, or send a bank slip for the teacher to approve." : "Pay for one month or several at once, then send the slip. Your months unlock once it's approved."}
       />
       {cancelled && (
         <p className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">

@@ -6,7 +6,7 @@ import { AutoRefresh } from "@/components/payments/auto-refresh";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
-import { formatLkr, monthLabel } from "@/lib/months";
+import { formatLkr, monthLabel, monthsText } from "@/lib/months";
 import { findOwnOrder } from "@/lib/payhere/service";
 import { payhereStatusText } from "@/lib/payhere/status";
 
@@ -27,7 +27,7 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/da
   const failed = order.status === "REJECTED";
   return (
     <>
-      <PageHeader title="Online payment" description={`${order.batchTitle} · ${monthLabel(order.month)} · ${formatLkr(order.amount)}`} />
+      <PageHeader title="Online payment" description={`${order.batchTitle} · ${monthsText(order.months)} · ${formatLkr(order.amount)}`} />
       <div className="max-w-lg rounded-2xl border bg-card p-6 text-center">
         {paid ? (
           <>
@@ -35,8 +35,10 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/da
             <p className="mt-3 text-lg font-semibold">Payment received</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {order.duplicate
-                ? "This month was already paid, so the teacher will refund this payment."
-                : `${monthLabel(order.month)} is unlocked. Your lessons and papers are ready.`}
+                ? order.months.length > 1
+                  ? "Some of these months were already paid, so the teacher will refund those. The rest are unlocked."
+                  : "This month was already paid, so the teacher will refund this payment."
+                : `${monthsText(order.months)} ${order.months.length > 1 ? "are" : "is"} unlocked. Your lessons and papers are ready.`}
             </p>
             <Button asChild className="mt-5">
               <Link href={`/dashboard/classes/${order.batchId}/${order.month}`}>Open {monthLabel(order.month, "short")}</Link>

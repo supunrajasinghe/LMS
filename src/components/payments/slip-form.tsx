@@ -11,7 +11,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { submitSlipAction } from "@/lib/cards/actions";
 import { startPayhereAction } from "@/lib/payhere/actions";
 import type { ActionState } from "@/lib/forms/state";
-import { formatLkr, monthLabel } from "@/lib/months";
+import { formatLkr, monthLabel, monthSpan, monthsText } from "@/lib/months";
+import { MonthCountSelect } from "./month-count";
 import type { UploadResult } from "@/lib/uploads/client";
 
 type Props = {
@@ -45,30 +46,42 @@ function SlipFields({
   const err = state.fieldErrors ?? {};
   const [batchId, setBatchId] = useState(v.batchId || initialBatch || (batches.length === 1 ? batches[0].id : ""));
   const [month, setMonth] = useState(v.month || initialMonth || months[1]);
+  const [count, setCount] = useState(Number(v.count) || 1);
   const [slip, setSlip] = useState<UploadResult | null>(null);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const fee = batches.find((b) => b.id === batchId)?.monthlyFee;
+  const monthly = batches.find((b) => b.id === batchId)?.monthlyFee;
+  const fee = monthly === undefined ? undefined : monthly * count;
 
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormAlert message={state.error} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="batchId" label="Batch" error={err.batchId}>
-          <NativeSelect id="batchId" name="batchId" value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-invalid={Boolean(err.batchId)}>
-            <option value="" disabled>Choose batch</option>
-            {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="col-span-2">
+          <Field id="batchId" label="Batch" error={err.batchId}>
+            <NativeSelect id="batchId" name="batchId" value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-invalid={Boolean(err.batchId)}>
+              <option value="" disabled>Choose batch</option>
+              {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+            </NativeSelect>
+          </Field>
+        </div>
+        <Field id="month" label={count > 1 ? "From" : "Month"} error={err.month}>
+          <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-invalid={Boolean(err.month)}>
+            {months.map((m) => <option key={m} value={m}>{monthLabel(m, "short")}</option>)}
           </NativeSelect>
         </Field>
-        <Field id="month" label="Month" error={err.month}>
-          <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-invalid={Boolean(err.month)}>
-            {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-          </NativeSelect>
+        <Field id="count" label="How many months" error={err.count}>
+          <MonthCountSelect id="count" value={count} onChange={setCount} />
         </Field>
       </div>
-      {fee !== undefined && (
+      {fee !== undefined && monthly !== undefined && (
         <p className="rounded-lg bg-secondary px-3 py-2 text-sm">
           Class fee: <span className="font-semibold">{formatLkr(fee)}</span>
+          {count > 1 && (
+            <span className="text-muted-foreground">
+              {" "}({count} × {formatLkr(monthly)}) for <span className="font-medium text-foreground">{monthsText(monthSpan(month, count))}</span>
+            </span>
+          )}
         </p>
       )}
       {payOnline && (
@@ -81,7 +94,7 @@ function SlipFields({
             onClick={async () => {
               setPayError(null);
               setPaying(true);
-              const res = await startPayhereAction(batchId, month);
+              const res = await startPayhereAction(batchId, month, count);
               if (!res.ok) {
                 setPayError(res.error);
                 setPaying(false);

@@ -13,6 +13,8 @@ export type PaymentRow = {
   batchId: string;
   batchTitle: string;
   month: string;
+  /** Every month a grouped payment covers (D-29); just `[month]` otherwise. */
+  months: string[];
   amount: number;
   method: PaymentMethod;
   status: PaymentStatus;
@@ -36,6 +38,7 @@ type PaymentLean = {
   studentId: Types.ObjectId;
   batchId: Types.ObjectId;
   month: string;
+  groupId?: Types.ObjectId | null;
   amount: number;
   method: string;
   status: string;
@@ -54,6 +57,7 @@ function toRow(p: PaymentLean, titles: Map<string, string>): PaymentRow {
     batchId: String(p.batchId),
     batchTitle: titles.get(String(p.batchId)) ?? "Deleted batch",
     month: p.month,
+    months: [p.month],
     amount: p.amount,
     method: p.method as PaymentMethod,
     status: p.status as PaymentStatus,
@@ -114,13 +118,28 @@ export async function listStudentCards(studentId: string): Promise<CardRow[]> {
 
 /* ---------- admin ---------- */
 
+/** One row per slip: a multi-month slip (D-29) is one row with every month and the total. */
 export async function listPendingSlips(): Promise<PaymentRow[]> {
   await connectDb();
-  const [payments, titles] = await Promise.all([
-    Payment.find({ status: "PENDING", method: "BANK_SLIP" }).sort({ createdAt: 1 }).limit(100).lean<PaymentLean[]>(),
+  const [all, titles] = await Promise.all([
+    Payment.find({ status: "PENDING", method: "BANK_SLIP" }).sort({ createdAt: 1, month: 1 }).limit(300).lean<PaymentLean[]>(),
     batchTitles(),
   ]);
-  return attachStudents(payments.map((p) => toRow(p, titles)), payments);
+  const firsts: PaymentLean[] = [];
+  const rows = new Map<string, PaymentRow>();
+  for (const p of all) {
+    const key = p.groupId ? `g:${p.groupId}` : `p:${p._id}`;
+    const row = rows.get(key);
+    if (row) {
+      row.months.push(p.month);
+      row.amount += p.amount;
+      continue;
+    }
+    if (rows.size >= 100) continue;
+    rows.set(key, toRow(p, titles));
+    firsts.push(p);
+  }
+  return attachStudents([...rows.values()], firsts);
 }
 
 export async function listRecentPayments(limit = 30): Promise<PaymentRow[]> {
@@ -137,14 +156,19 @@ export async function adminPaymentStats(month: string) {
   const { start, end } = monthRange(month);
   const [activeCards, pendingSlips, revenue, toMark] = await Promise.all([
     StudentCard.countDocuments({ month, status: "ACTIVE" }),
-    Payment.countDocuments({ status: "PENDING", method: "BANK_SLIP" }),
+    // Slips, not months: a three-month slip is one thing to approve.
+    Payment.aggregate<{ n: number }>([
+      { $match: { status: "PENDING", method: "BANK_SLIP" } },
+      { $group: { _id: { $ifNull: ["$groupId", "$_id"] } } },
+      { $count: "n" },
+    ]),
     Payment.aggregate<{ total: number }>([
       { $match: { status: "COMPLETED", refundedAt: null, verifiedAt: { $gte: start, $lt: end } } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
     Submission.countDocuments({ status: "SUBMITTED" }),
   ]);
-  return { activeCards, pendingSlips, revenue: revenue[0]?.total ?? 0, toMark };
+  return { activeCards, pendingSlips: pendingSlips[0]?.n ?? 0, revenue: revenue[0]?.total ?? 0, toMark };
 }
 
 export type MonthRevenue = { month: string; total: number; byMethod: Record<PaymentMethod, number> };

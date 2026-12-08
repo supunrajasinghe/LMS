@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertRole } from "@/lib/auth/session";
 import { fieldErrorsOf, pick, type ActionState } from "@/lib/forms/state";
-import { payableMonths } from "@/lib/months";
+import { MAX_MONTHS_PER_PAYMENT, payableMonths } from "@/lib/months";
 import { noticeText } from "@/lib/sms/notice-text";
 import { notifyStudent } from "@/lib/sms/notices";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
@@ -19,18 +19,21 @@ import {
 } from "./service";
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/, "Choose a batch");
+/** How many consecutive months one payment covers (D-29). */
+const monthCount = z.coerce.number().int().min(1).max(MAX_MONTHS_PER_PAYMENT, `At most ${MAX_MONTHS_PER_PAYMENT} months`);
 
 /* ---------- student ---------- */
 
 const slipSchema = z.object({
   batchId: objectId,
   month: z.string().refine((m) => payableMonths().includes(m), "Choose a month"),
+  count: monthCount,
   slipKey: z.string().min(1, "Upload a photo of the slip"),
 });
 
 export async function submitSlipAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const user = await assertRole("STUDENT");
-  const values = pick(form, ["batchId", "month", "slipKey"]);
+  const values = pick(form, ["batchId", "month", "count", "slipKey"]);
   const parsed = slipSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
   let paymentId: string;
@@ -43,7 +46,13 @@ export async function submitSlipAction(_prev: ActionState, form: FormData): Prom
     throw error;
   }
   revalidatePath("/dashboard", "layout");
-  return { ok: true, id: paymentId, message: "Slip sent. Your card unlocks as soon as the teacher approves it." };
+  return {
+    ok: true,
+    id: paymentId,
+    message: parsed.data.count > 1
+      ? `Slip sent for ${parsed.data.count} months. They unlock as soon as the teacher approves it.`
+      : "Slip sent. Your card unlocks as soon as the teacher approves it.",
+  };
 }
 
 /* ---------- admin ---------- */
@@ -81,12 +90,13 @@ const cashSchema = z.object({
   studentId: z.string().regex(/^[a-f0-9]{24}$/, "Choose a student"),
   batchId: objectId,
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month"),
+  count: monthCount,
   notes: z.string().max(500),
 });
 
 export async function markCashAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const admin = await assertRole("ADMIN");
-  const values = pick(form, ["studentId", "batchId", "month", "notes"]);
+  const values = pick(form, ["studentId", "batchId", "month", "count", "notes"]);
   const parsed = cashSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
   let paymentId: string;
@@ -99,7 +109,13 @@ export async function markCashAction(_prev: ActionState, form: FormData): Promis
     throw error;
   }
   revalidatePath("/admin", "layout");
-  return { ok: true, id: paymentId, message: "Marked as paid in cash. The card is active.", values: { batchId: values.batchId, month: values.month } };
+  const n = parsed.data.count;
+  return {
+    ok: true,
+    id: paymentId,
+    message: n > 1 ? `Marked ${n} months as paid in cash. The cards are active.` : "Marked as paid in cash. The card is active.",
+    values: { batchId: values.batchId, month: values.month },
+  };
 }
 
 /* ---------- admin: revoke / restore / refund (D-22) ---------- */

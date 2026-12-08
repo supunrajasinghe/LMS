@@ -35,13 +35,16 @@ async function main() {
     const payments = client.db().collection("payments");
     const order =
       args.order === "latest" || !args.order
-        ? await payments.findOne({ method: "PAYHERE" }, { sort: { createdAt: -1 } })
+        ? await payments.findOne({ method: "PAYHERE", payhereOrderId: { $type: "string" } }, { sort: { createdAt: -1 } })
         : await payments.findOne({ payhereOrderId: args.order });
     if (!order) throw new Error("No such PayHere order.");
+    // A multi-month order (D-29) is paid as one: the amount is the whole group's.
+    const group = order.groupId ? await payments.find({ groupId: order.groupId, method: "PAYHERE" }).toArray() : [order];
+    const total = group.reduce((n, p) => n + (p.amount as number), 0);
     const fields = {
       merchant_id: merchantId,
       order_id: String(order.payhereOrderId),
-      payhere_amount: args.amount ?? formatAmount(order.amount),
+      payhere_amount: args.amount ?? formatAmount(total),
       payhere_currency: "LKR",
       status_code: args.status ?? "2",
     };
