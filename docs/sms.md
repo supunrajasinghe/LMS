@@ -7,7 +7,7 @@ set a new password at `/forgot-password`. Decisions: plan 0001, D-24 – D-27.
 
 | `SMS_PROVIDER` | What it does | Where |
 | --- | --- | --- |
-| `console` (default) | Prints the message to the server log: `[sms:console] +9471… ← Vidya Academy code: 123456 …` | Local dev only. Production refuses to start sending with it. |
+| `console` (default) | Prints the message to the server log: `[sms:console] +9471… ← PoliLab code: 123456 …` | Local dev only. Production refuses to start sending with it. |
 | `fitsms` | Sends through [FitSMS.lk](https://app.fitsms.lk) API v4 (`POST /api/v4/sms/send`, Bearer token). | Production. |
 
 FitSMS needs:

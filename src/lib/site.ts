@@ -40,8 +40,19 @@ export const NOTICE_LABELS: Record<NoticeKind, { label: string; hint: string }> 
   essayMarked: { label: "Essay marked", hint: "Tells the student their marks are ready." },
 };
 
+/**
+ * "PoliLab - Academy of Political Science" → short "PoliLab", rest
+ * "Academy of Political Science". The logo shows the rest smaller; SMS uses
+ * only the short name so a code stays one plain message. A name without a
+ * dash is all short.
+ */
+export function splitSiteName(name: string): { short: string; rest: string } {
+  const m = /^(.+?)\s+[-–—]\s*(.+)$/.exec(name.trim());
+  return m ? { short: m[1].trim(), rest: m[2].trim() } : { short: name.trim(), rest: "" };
+}
+
 export const siteDefaults: SiteSettings = {
-  name: "Vidya Academy",
+  name: "PoliLab - Academy of Political Science",
   tagline: "A/L tuition, past papers and online exams in one place.",
   announcement: "2027 A/L Theory classes now enrolling",
   teacher: {

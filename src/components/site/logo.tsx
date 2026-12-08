@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { splitSiteName } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
@@ -22,9 +23,21 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ name, href = "/", className }: { name: string; href?: string; className?: string }) {
   return (
-    <Link href={href} className={cn("flex items-center gap-2.5 font-semibold tracking-tight", className)}>
-      <LogoMark />
-      <span className="text-[1.05rem]">{name}</span>
+    <Link href={href} aria-label={name} className={cn("flex min-w-0 items-center gap-2.5 font-semibold tracking-tight", className)}>
+      <LogoMark className="shrink-0" />
+      <NameLines name={name} />
     </Link>
+  );
+}
+
+/** Short name large; anything after a dash on a smaller second line. */
+function NameLines({ name }: { name: string }) {
+  const { short, rest } = splitSiteName(name);
+  if (!rest) return <span className="truncate text-[1.05rem]">{short}</span>;
+  return (
+    <span className="flex min-w-0 flex-col leading-tight">
+      <span className="truncate text-[1.05rem]">{short}</span>
+      <span className="truncate text-[0.7rem] font-medium tracking-normal opacity-70">{rest}</span>
+    </span>
   );
 }

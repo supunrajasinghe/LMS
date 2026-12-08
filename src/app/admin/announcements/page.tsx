@@ -1,3 +1,4 @@
+import { splitSiteName } from "@/lib/site";
 import { MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
 import { AnnouncementForm } from "@/components/admin/announcement-form";
@@ -23,7 +24,7 @@ export default async function AnnouncementsPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.1fr]">
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="mb-4 font-semibold">New announcement</h2>
-          <AnnouncementForm batches={batches.map((b) => ({ id: b.id, title: b.title }))} siteName={site.name} smsLive={smsLive} />
+          <AnnouncementForm batches={batches.map((b) => ({ id: b.id, title: b.title }))} siteName={splitSiteName(site.name).short} smsLive={smsLive} />
         </section>
         <section>
           <h2 className="mb-3 font-semibold">Posted</h2>

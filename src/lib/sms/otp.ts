@@ -1,4 +1,5 @@
 import "server-only";
+import { splitSiteName } from "@/lib/site";
 import { getDb } from "@/lib/db/mongo";
 import { getSite } from "@/lib/settings/site";
 import { sendSms } from "./index";
@@ -59,7 +60,7 @@ export async function issueCode(phone: string, purpose: SmsPurpose): Promise<voi
     { upsert: true },
   );
   try {
-    await sendSms({ to: phone, text: codeText((await getSite()).name, purpose, code), purpose });
+    await sendSms({ to: phone, text: codeText(splitSiteName((await getSite()).name).short, purpose, code), purpose });
   } catch (error) {
     // Nothing was delivered: don't make the student wait to try again.
     await c.deleteOne({ _id: idFor(purpose, phone) });

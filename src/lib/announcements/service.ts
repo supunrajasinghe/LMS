@@ -1,4 +1,5 @@
 import "server-only";
+import { splitSiteName } from "@/lib/site";
 import { after } from "next/server";
 import { Types } from "mongoose";
 import { getDb } from "@/lib/db/mongo";
@@ -67,7 +68,7 @@ export async function postAnnouncement(input: {
     sms: { requested: input.sendSms, recipients: input.sendSms ? phones.length : 0 },
   });
   if (input.sendSms) {
-    const text = announcementSms((await getSite()).name, input.title, input.body);
+    const text = announcementSms(splitSiteName((await getSite()).name).short, input.title, input.body);
     after(() => broadcast(doc._id, phones, text));
   }
   return { id: String(doc._id), students: people.length, sms: input.sendSms ? phones.length : 0 };

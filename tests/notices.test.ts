@@ -30,3 +30,12 @@ describe("notice SMS", () => {
     expect(smsEncoding(text).encoding).toBe("plain");
   });
 });
+
+describe("splitSiteName", () => {
+  it("splits a name at its dash: short for SMS and the logo, rest under it", async () => {
+    const { splitSiteName } = await import("@/lib/site");
+    expect(splitSiteName("PoliLab - Academy of Political Science")).toEqual({ short: "PoliLab", rest: "Academy of Political Science" });
+    expect(splitSiteName("PoliLab – Academy")).toEqual({ short: "PoliLab", rest: "Academy" });
+    expect(splitSiteName("Vidya Academy")).toEqual({ short: "Vidya Academy", rest: "" });
+  });
+});

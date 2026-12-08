@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { Types } from "mongoose";
 import { getDb } from "@/lib/db/mongo";
 import { getSite } from "@/lib/settings/site";
-import type { NoticeKind } from "@/lib/site";
+import { splitSiteName, type NoticeKind } from "@/lib/site";
 import { sendSms } from "./index";
 
 /**
@@ -21,7 +21,7 @@ export function notifyStudent(kind: NoticeKind, studentId: string, text: (siteNa
         .collection<{ _id: Types.ObjectId; phoneNumber?: string }>("auth_user")
         .findOne({ _id: new Types.ObjectId(studentId) }, { projection: { phoneNumber: 1 } });
       if (!user?.phoneNumber) return;
-      await sendSms({ to: user.phoneNumber, text: text(site.name), purpose: "notice" });
+      await sendSms({ to: user.phoneNumber, text: text(splitSiteName(site.name).short), purpose: "notice" });
     } catch (error) {
       console.warn(`[notice] ${kind} not sent to student ${studentId}:`, error instanceof Error ? error.message : error);
     }
