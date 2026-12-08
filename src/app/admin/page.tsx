@@ -21,7 +21,7 @@ export default async function AdminHome() {
         <StatCard label="Students" value={total} hint="Registered" icon={GraduationCap} />
         <StatCard label="Active cards" value={stats.activeCards} hint="This month" icon={CalendarCheck} />
         <Link href="/admin/payments" className="contents"><StatCard label="Pending slips" value={stats.pendingSlips} hint="To approve" icon={Receipt} /></Link>
-        <StatCard label="To mark" value={0} hint="Essay answers" icon={ClipboardCheck} />
+        <Link href="/admin/submissions" className="contents"><StatCard label="To mark" value={stats.toMark} hint="Essay answers" icon={ClipboardCheck} /></Link>
         <StatCard label="Revenue" value={formatLkr(stats.revenue)} hint="This month" icon={Wallet} />
       </div>
       <section className="mt-8">

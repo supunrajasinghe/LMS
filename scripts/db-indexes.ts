@@ -9,13 +9,15 @@ import { Batch } from "../src/models/Batch";
 import { Material } from "../src/models/Material";
 import { Payment } from "../src/models/Payment";
 import { StudentCard } from "../src/models/StudentCard";
+import { Exam } from "../src/models/Exam";
+import { Submission } from "../src/models/Submission";
 
 async function main() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set (.env.local)");
   await mongoose.connect(uri);
   await ensureAuthIndexes(mongoose.connection.getClient().db());
-  await Promise.all([Batch.syncIndexes(), Material.syncIndexes(), StudentCard.syncIndexes(), Payment.syncIndexes()]);
+  await Promise.all([Batch.syncIndexes(), Material.syncIndexes(), StudentCard.syncIndexes(), Payment.syncIndexes(), Exam.syncIndexes(), Submission.syncIndexes()]);
   console.log("Indexes ready.");
   await mongoose.disconnect();
 }

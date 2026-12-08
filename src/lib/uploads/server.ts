@@ -7,7 +7,7 @@ export class UploadError extends Error {}
 
 export function newKey(intent: UploadIntent, userId: string, contentType: string, fileName: string): string {
   const ext = EXT[contentType] ?? "bin";
-  if (intent === "slip") return `${prefixFor(intent, userId)}${randomUUID()}.${ext}`;
+  if (intent !== "material" && intent !== "exam-paper") return `${prefixFor(intent, userId)}${randomUUID()}.${ext}`;
   const base = safeFileName(fileName.replace(/\.[^.]+$/, ""));
   return `${prefixFor(intent, userId)}${randomUUID()}/${base}.${ext}`;
 }

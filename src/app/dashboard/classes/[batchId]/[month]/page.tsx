@@ -2,12 +2,14 @@ import { ArrowLeft, Download, FileText, Lock, PlayCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExamList } from "@/components/exams/exam-list";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { getBatch } from "@/lib/batches/queries";
 import { hasActiveCard } from "@/lib/cards/service";
 import { countMonthMaterials, monthMaterials } from "@/lib/classes/queries";
+import { listStudentExams } from "@/lib/exams/student-queries";
 import { isMonthKey, monthLabel, payableMonths } from "@/lib/months";
 import { youtubeEmbedUrl } from "@/lib/video";
 import { MATERIAL_TYPE_LABELS } from "@/models/Material";
@@ -55,14 +57,14 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
     );
   }
 
-  const items = await monthMaterials(batchId, month);
+  const [items, exams] = await Promise.all([monthMaterials(batchId, month), listStudentExams(user.id, { batchId, month })]);
   const videos = items.filter((m) => m.type === "VIDEO");
   const files = items.filter((m) => m.type !== "VIDEO");
 
   return (
     <>
       <PageHeader title={monthLabel(month)} description={batch.title}>{back}</PageHeader>
-      {items.length === 0 && (
+      {items.length === 0 && exams.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">
           Your card is active. The teacher hasn&apos;t added this month&apos;s content yet.
         </p>
@@ -88,6 +90,12 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
               );
             })}
           </div>
+        </section>
+      )}
+      {exams.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 font-semibold">Exams</h2>
+          <ExamList exams={exams} empty="" />
         </section>
       )}
       {files.length > 0 && (

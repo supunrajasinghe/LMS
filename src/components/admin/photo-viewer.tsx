@@ -1,0 +1,108 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, Maximize, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+
+/**
+ * Answer-page viewer for marking: zoom (buttons, +/−, Ctrl/⌘ + wheel),
+ * rotate in 90° steps (R / Shift+R), pan by scrolling or dragging, and
+ * page arrows (← →). Rotation is remembered per page.
+ */
+export function PhotoViewer({ urls }: { urls: string[] }) {
+  const [page, setPage] = useState(0);
+  const [zoomIdx, setZoomIdx] = useState(2);
+  const [rotation, setRotation] = useState<Record<number, number>>({});
+  const [drag, setDrag] = useState<{ x: number; y: number; left: number; top: number } | null>(null);
+  const zoom = ZOOMS[zoomIdx];
+  const rot = rotation[page] ?? 0;
+  const sideways = rot % 180 !== 0;
+
+  const rotate = (d: 90 | -90) => setRotation((r) => ({ ...r, [page]: ((r[page] ?? 0) + d + 360) % 360 }));
+  const zoomBy = (d: 1 | -1) => setZoomIdx((i) => Math.min(ZOOMS.length - 1, Math.max(0, i + d)));
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.target as HTMLElement).closest("input, textarea")) return;
+      if (e.key === "+" || e.key === "=") zoomBy(1);
+      else if (e.key === "-") zoomBy(-1);
+      else if (e.key === "0") setZoomIdx(2);
+      else if (e.key.toLowerCase() === "r") setRotation((r) => ({ ...r, [page]: ((r[page] ?? 0) + (e.shiftKey ? -90 : 90) + 360) % 360 }));
+      else if (e.key === "ArrowRight") setPage((p) => Math.min(urls.length - 1, p + 1));
+      else if (e.key === "ArrowLeft") setPage((p) => Math.max(0, p - 1));
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [page, urls.length]);
+
+  if (urls.length === 0) return <p className="text-sm text-muted-foreground">No pages.</p>;
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+      <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
+        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0} aria-label="Previous page"><ChevronLeft /></Button>
+        <span className="min-w-20 text-center text-sm tabular-nums">Page {page + 1} / {urls.length}</span>
+        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p + 1)} disabled={page === urls.length - 1} aria-label="Next page"><ChevronRight /></Button>
+        <span className="mx-1 h-5 w-px bg-border" />
+        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(-1)} disabled={zoomIdx === 0} aria-label="Zoom out"><ZoomOut /></Button>
+        <span className="w-12 text-center text-sm tabular-nums">{Math.round(zoom * 100)}%</span>
+        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(1)} disabled={zoomIdx === ZOOMS.length - 1} aria-label="Zoom in"><ZoomIn /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => setZoomIdx(2)} aria-label="Fit"><Maximize /></Button>
+        <span className="mx-1 h-5 w-px bg-border" />
+        <Button variant="ghost" size="icon-sm" onClick={() => rotate(-90)} aria-label="Rotate left"><RotateCcw /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => rotate(90)} aria-label="Rotate right"><RotateCw /></Button>
+        <a href={urls[page]} target="_blank" rel="noreferrer" className="ml-auto px-2 text-xs text-primary hover:underline">Open original</a>
+      </div>
+
+      <div
+        className={cn("relative h-[70vh] overflow-auto bg-muted/60", drag ? "cursor-grabbing" : zoom > 1 && "cursor-grab")}
+        onWheel={(e) => {
+          if (!e.ctrlKey && !e.metaKey) return;
+          e.preventDefault();
+          zoomBy(e.deltaY < 0 ? 1 : -1);
+        }}
+        onPointerDown={(e) => {
+          const el = e.currentTarget;
+          setDrag({ x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop });
+        }}
+        onPointerMove={(e) => {
+          if (!drag) return;
+          e.currentTarget.scrollLeft = drag.left - (e.clientX - drag.x);
+          e.currentTarget.scrollTop = drag.top - (e.clientY - drag.y);
+        }}
+        onPointerUp={() => setDrag(null)}
+        onPointerLeave={() => setDrag(null)}
+      >
+        <div
+          className="grid min-h-full min-w-full place-items-center p-4"
+          style={{ width: `${zoom * 100}%`, height: sideways ? `${zoom * 100}%` : undefined }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={urls[page]}
+            src={urls[page]}
+            alt={`Answer page ${page + 1}`}
+            draggable={false}
+            className="max-w-full select-none shadow-md transition-transform"
+            style={{ transform: `rotate(${rot}deg)`, maxHeight: sideways ? undefined : `calc(${zoom} * (70vh - 2rem))`, maxWidth: sideways ? `calc(${zoom} * (70vh - 2rem))` : "100%" }}
+          />
+        </div>
+      </div>
+
+      {urls.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto border-t p-2">
+          {urls.map((u, i) => (
+            <button key={u} type="button" onClick={() => setPage(i)} className={cn("shrink-0 overflow-hidden rounded-md border-2", i === page ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")} aria-label={`Show page ${i + 1}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={u} alt="" className="h-16 w-12 object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">Keys: + / − zoom · 0 fit · R rotate · ← → pages · drag to move</p>
+    </div>
+  );
+}

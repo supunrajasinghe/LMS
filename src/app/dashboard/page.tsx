@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import { requireRole } from "@/lib/auth/session";
 import { studentCardStats } from "@/lib/classes/queries";
+import { studentExamStats } from "@/lib/exams/student-queries";
 import { currentMonth } from "@/lib/months";
 
 export const metadata: Metadata = { title: "My classes" };
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "My classes" };
 export default async function StudentHome() {
   const user = await requireRole("STUDENT", "/dashboard");
   const firstName = user.name.split(" ")[0];
-  const stats = await studentCardStats(user.id, currentMonth());
+  const [stats, examStats] = await Promise.all([studentCardStats(user.id, currentMonth()), studentExamStats(user.id)]);
   return (
     <>
       <PageHeader
@@ -73,8 +74,8 @@ export default async function StudentHome() {
           hint="This month"
           icon={CalendarCheck}
         />
-        <StatCard label="Upcoming exams" value={0} icon={PenLine} />
-        <StatCard label="Average score" value="—" icon={Trophy} />
+        <StatCard label="Exams to do" value={examStats.toDo} icon={PenLine} />
+        <StatCard label="Average score" value={examStats.averagePercent === null ? "—" : `${examStats.averagePercent}%`} icon={Trophy} />
       </div>
 
       {stats.activeThisMonth === 0 && (

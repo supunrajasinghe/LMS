@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–2 done and browser-verified 2026-12-08; Phase 3 next
+Status: Phases 1–3 done and browser-verified 2026-12-08; Phase 4 (PayHere) next
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -29,6 +29,8 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-14 | A card stays **ACTIVE after its month ends**: a paid month's content stays open. `EXPIRED` is reserved for a revoked card. A rejected slip deletes its PENDING card so the student can send another. | Students revise old months before the exam; they paid for that content. |
 | D-15 | Every payment path (slip approval, cash, later PayHere) ends in `grantCard()` inside one MongoDB transaction with the payment update (`src/lib/cards/service.ts`). Marking cash supersedes a waiting slip for the same month (the slip is rejected with "Paid in cash"). | A card is never ACTIVE without a COMPLETED payment; no double payments. |
 | D-16 | Students can pay for last month, this month and the next two; the teacher can mark cash for two months back to two ahead. Fee = the batch's `monthlyFee` at the time of payment. | Covers late and early payers without an open-ended month picker. |
+| D-17 | One submission per student per exam (unique `{examId, studentId}`). Once any student has started an exam its questions and answers are locked; title, instructions and publishing stay editable. An exam with submissions cannot be deleted. Essay answers can be re-sent until the teacher marks them. | Marks stay comparable across students and a later edit can never re-grade work already done. |
+| D-18 | The server holds the MCQ clock (`deadlineAt`) with a 30 s grace for slow networks. Each tap saves one answer atomically; an attempt past its deadline is graded with what was saved, on the next read. Correct answers and explanations never reach the player — only the review after grading. | Closing the tab or changing the device clock cannot buy extra time, and nothing in the page source gives the answers away. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -56,10 +58,12 @@ Phase 2 known gaps: uploads that are never saved (abandoned forms, refused dupli
 
 ## Phase 3 — MCQ engine and essay marking
 
-- 3.1 Exam model + admin MCQ builder (image per question, 4–5 options, explanation, timer).
-- 3.2 Student timed MCQ player (server-held start time, server-side grading, review screen).
-- 3.3 Essay paper creator + student multi-photo uploader (camera/gallery, compression).
-- 3.4 Admin marking: queue filter, zoom/rotate viewer, marks + feedback + corrected images.
+- ✅ 3.1 Exam model + admin MCQ builder (picture per question, 4–5 options, explanation, timer, move up/down).
+- ✅ 3.2 Student timed MCQ player (server clock, answer saved per tap, server-side grading, review screen with explanations).
+- ✅ 3.3 Essay paper creator (PDF/image paper) + student multi-photo uploader (camera/gallery, 1200×1600 compression, reorder, re-send until marked).
+- ✅ 3.4 Admin marking: queue with paper filter, zoom/rotate/pan viewer with keyboard keys, marks + feedback + marked pages, "Save & next".
+
+Phase 3 known gaps: no orphan sweep for abandoned question pictures or answer photos (same as Phase 2); the marking viewer shows images only (a student can't upload a PDF answer).
 
 ## Phase 4 — PayHere and polish
 

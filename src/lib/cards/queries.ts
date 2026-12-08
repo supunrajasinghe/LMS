@@ -6,6 +6,7 @@ import { monthRange } from "@/lib/months";
 import { Batch } from "@/models/Batch";
 import { Payment, type PaymentMethod, type PaymentStatus } from "@/models/Payment";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
+import { Submission } from "@/models/Submission";
 
 export type PaymentRow = {
   id: string;
@@ -123,13 +124,14 @@ export async function listRecentPayments(limit = 30): Promise<PaymentRow[]> {
 export async function adminPaymentStats(month: string) {
   await connectDb();
   const { start, end } = monthRange(month);
-  const [activeCards, pendingSlips, revenue] = await Promise.all([
+  const [activeCards, pendingSlips, revenue, toMark] = await Promise.all([
     StudentCard.countDocuments({ month, status: "ACTIVE" }),
     Payment.countDocuments({ status: "PENDING", method: "BANK_SLIP" }),
     Payment.aggregate<{ total: number }>([
       { $match: { status: "COMPLETED", verifiedAt: { $gte: start, $lt: end } } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
+    Submission.countDocuments({ status: "SUBMITTED" }),
   ]);
-  return { activeCards, pendingSlips, revenue: revenue[0]?.total ?? 0 };
+  return { activeCards, pendingSlips, revenue: revenue[0]?.total ?? 0, toMark };
 }
