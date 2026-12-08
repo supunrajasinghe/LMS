@@ -40,8 +40,20 @@ function ensureIndexes() {
   return indexes;
 }
 
-/** Counts this send; throws SmsLimitError over a cap. */
-async function reserve(phone: string, now: Date) {
+/** SMS still allowed today under SMS_DAILY_CAP (Asia/Colombo day). */
+export async function dailyRemaining(now = new Date()): Promise<number> {
+  const doc = await getDb()
+    .collection<{ _id: string; count: number }>("sms_counters")
+    .findOne({ _id: `day:${colomboDate(now)}` });
+  return Math.max(0, dailyCap() - (doc?.count ?? 0));
+}
+
+/**
+ * Counts this send; throws SmsLimitError over a cap. The per-number cap is for
+ * codes only (anyone can ask for a code); notices are sent by the teacher and
+ * only count towards the daily cap.
+ */
+async function reserve(phone: string, now: Date, purpose: SmsPurpose) {
   await ensureIndexes();
   const counters = getDb().collection<{ _id: string; count: number; expiresAt: Date }>("sms_counters");
   const bump = async (id: string, ttlMs: number) =>
@@ -52,7 +64,7 @@ async function reserve(phone: string, now: Date) {
         { upsert: true, returnDocument: "after" },
       )
     )?.count ?? 1;
-  if ((await bump(`phone:${phone}:${now.toISOString().slice(0, 13)}`, 2 * 3600_000)) > PER_PHONE_PER_HOUR) {
+  if (purpose !== "notice" && (await bump(`phone:${phone}:${now.toISOString().slice(0, 13)}`, 2 * 3600_000)) > PER_PHONE_PER_HOUR) {
     throw new SmsLimitError("phone");
   }
   if ((await bump(`day:${colomboDate(now)}`, 2 * 86400_000)) > dailyCap()) throw new SmsLimitError("daily");
@@ -65,10 +77,15 @@ async function reserve(phone: string, now: Date) {
 export async function sendSms(input: { to: string; text: string; purpose: SmsPurpose }): Promise<void> {
   if (!isSriLankaMobileE164(input.to)) throw new Error("Refusing to send SMS to a non Sri Lankan mobile");
   const now = new Date();
-  await reserve(input.to, now);
   const provider = smsProvider();
   const log = getDb().collection("sms_log");
   const base = { to: maskPhone(input.to), purpose: input.purpose, provider: provider.name, createdAt: now };
+  try {
+    await reserve(input.to, now, input.purpose);
+  } catch (error) {
+    if (error instanceof SmsLimitError) await log.insertOne({ ...base, ok: false, error: `limit:${error.scope}` });
+    throw error;
+  }
   try {
     const r = await provider.send({ to: input.to, text: input.text });
     await log.insertOne({ ...base, ok: true, providerMessageId: r.providerMessageId, segments: r.segments ?? null });

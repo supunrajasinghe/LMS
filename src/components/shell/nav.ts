@@ -5,6 +5,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Layers,
+  Megaphone,
   PenLine,
   Settings,
   Wallet,
@@ -28,6 +29,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/submissions", label: "Marking", icon: ClipboardCheck },
   { href: "/admin/payments", label: "Payments", icon: Wallet },
   { href: "/admin/students", label: "Students", icon: GraduationCap },
+  { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

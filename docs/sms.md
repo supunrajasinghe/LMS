@@ -52,7 +52,8 @@ uses about three times as many credits.
 - A code lasts **10 minutes**, allows **5 wrong tries**, and a new one can be asked for after
   **60 s**. Once verified it must be used within 15 minutes. Codes are stored only as an HMAC
   hash (`otp_codes`, one per number and purpose, removed by a TTL index).
-- At most **5 SMS per number per hour** and `SMS_DAILY_CAP` per day (`sms_counters`). This stops
+- At most **5 codes per number per hour** and `SMS_DAILY_CAP` SMS of any kind per day (`sms_counters`). Notices and
+  announcements count towards the daily cap only. A send refused by a cap is logged as `limit:phone` or `limit:daily`. This stops
   someone running up the SMS bill by asking for codes in a loop.
 - `sms_log` keeps one row per send: the masked number, purpose, provider, result and segment
   count. No message text, so no codes. Rows go after 90 days.

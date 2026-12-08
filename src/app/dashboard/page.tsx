@@ -11,6 +11,8 @@ import { PageHeader, StatCard } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import { requireRole } from "@/lib/auth/session";
+import { StudentAnnouncements } from "@/components/dashboard/announcements";
+import { studentAnnouncements } from "@/lib/announcements/service";
 import { studentCardStats } from "@/lib/classes/queries";
 import { studentExamStats } from "@/lib/exams/student-queries";
 import { currentMonth } from "@/lib/months";
@@ -20,13 +22,18 @@ export const metadata: Metadata = { title: "My classes" };
 export default async function StudentHome() {
   const user = await requireRole("STUDENT", "/dashboard");
   const firstName = user.name.split(" ")[0];
-  const [stats, examStats] = await Promise.all([studentCardStats(user.id, currentMonth()), studentExamStats(user.id)]);
+  const [stats, examStats, posts] = await Promise.all([
+    studentCardStats(user.id, currentMonth()),
+    studentExamStats(user.id),
+    studentAnnouncements(user.id),
+  ]);
   return (
     <>
       <PageHeader
         title={`Hi, ${firstName} 👋`}
         description="Here's what's happening in your classes."
       />
+      <StudentAnnouncements posts={posts} heading="Announcements" />
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground sm:p-6">
