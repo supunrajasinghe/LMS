@@ -25,6 +25,7 @@ matter (plan 0001, D-36):
 | `02-payments.spec.ts` | Student sends a bank slip, teacher approves, month unlocks; CSV export |
 | `03-exams.spec.ts` | Timed MCQ with instant marks; essay photo upload marked by the teacher |
 | `04-announcements.spec.ts` | Teacher posts to the batch; the student sees it in English and Sinhala |
+| `05-theme.spec.ts` | Dark follows the device; the sun/moon choice beats it and survives reloads |
 
 ### What it runs against
 

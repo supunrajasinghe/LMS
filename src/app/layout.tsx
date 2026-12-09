@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Sinhala } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { appUrl } from "@/lib/app-url";
 import { getSite } from "@/lib/settings/site";
+import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -26,14 +27,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#2b3f9e",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${sinhala.variable} h-full antialiased`}>
+    // The theme script adds .dark before React hydrates: that class may differ from the server's.
+    <html lang="en" className={`${inter.variable} ${sinhala.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {children}
         <Toaster position="top-center" richColors />

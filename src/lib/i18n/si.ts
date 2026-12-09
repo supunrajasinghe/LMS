@@ -6,6 +6,7 @@ import type { Dict } from "./en";
 
 export const si: Dict = {
   lang: { name: "සිංහල", switchLabel: "English", switchAria: "Switch the language to English" },
+  theme: { toDark: "අඳුරු මාදිලියට මාරු වන්න", toLight: "ආලෝක මාදිලියට මාරු වන්න" },
   common: {
     free: "නොමිලේ",
     mcq: "බහුවරණ",

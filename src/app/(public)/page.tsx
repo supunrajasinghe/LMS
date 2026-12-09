@@ -27,7 +27,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.9_0.06_264/.7),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.95_0.06_80/.6),transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.9_0.06_264/.7),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.95_0.06_80/.6),transparent)] dark:bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.4_0.12_264/.45),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.45_0.08_70/.18),transparent)]"
         />
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pb-20 md:pt-20">
           <div>

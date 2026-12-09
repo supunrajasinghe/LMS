@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { Logo } from "@/components/site/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,7 +124,7 @@ export function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6 lg:h-16">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {area === "admin" && (
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
@@ -140,12 +141,13 @@ export function AppShell({
                 </SheetContent>
               </Sheet>
             )}
-            <div className="lg:hidden">
+            <div className="min-w-0 lg:hidden">
               <Logo name={siteName} href={home} />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {area === "student" && <LanguageSwitch />}
+            <ThemeToggle />
             <UserMenu user={user} />
           </div>
         </header>

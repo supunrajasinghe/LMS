@@ -36,6 +36,10 @@ Online payments: [docs/payments.md](docs/payments.md). Deploying: [docs/deploy.m
 
 Without `R2_*` variables, files are kept in `.data/storage` by a local driver (see [docs/storage.md](docs/storage.md), which also has the R2 CORS rule).
 
+## Light and dark
+
+The site follows the phone or computer setting until someone presses the sun/moon button in a header. That choice is then kept in the browser (`lms_theme` in localStorage). See D-37 in `docs/plans/0001-lms-master-plan.md`.
+
 ## Scripts
 
 | Script | What |

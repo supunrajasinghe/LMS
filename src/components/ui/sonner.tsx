@@ -8,11 +8,12 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useTheme } from "@/components/theme/use-theme";
 
-/** Light theme only for now (plan 0001); no next-themes provider. */
+/** Follows the theme on screen (D-37), not just the device setting. */
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
-    theme="light"
+    theme={useTheme().theme}
     className="toaster group"
     icons={{
       success: <CircleCheckIcon className="size-4" />,

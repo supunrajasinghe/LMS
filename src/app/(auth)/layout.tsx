@@ -1,6 +1,7 @@
 import { BookOpenCheck, ShieldCheck, Smartphone } from "lucide-react";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { Logo } from "@/components/site/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
 import { getSite } from "@/lib/settings/site";
@@ -38,7 +39,10 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           <div className="lg:hidden">
             <Logo name={site.name} />
           </div>
-          <LanguageSwitch className="ml-auto" />
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitch />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</div>
       </main>

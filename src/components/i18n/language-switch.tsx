@@ -24,11 +24,11 @@ export function LanguageSwitch({ className }: { className?: string }) {
         start(() => router.refresh());
       }}
       className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-60",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-60",
         className,
       )}
     >
-      <Languages className="size-4" />
+      <Languages className="hidden size-4 sm:block" />
       <span lang={lang === "si" ? "en" : "si"}>{t.lang.switchLabel}</span>
     </button>
   );

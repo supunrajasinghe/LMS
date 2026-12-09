@@ -49,6 +49,7 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-34 | Backups: use **Dokploy's scheduled database backups** to an S3 destination (an R2 bucket of its own), daily, keeping 14. `scripts/backup.sh` does the same by hand (`mongodump --archive --gzip` through the `mongo` image) for a one-off copy before a risky change. `docs/backups.md` has both and a tested restore. Uploaded files are in R2 and are not part of the database backup. | The database holds payments and marks; losing it loses money records. Dokploy already does this for its databases, so no new service. |
 | D-35 | Sinhala interface: a සිංහල / English switch for **students** (dashboard, sign-in, register, forgot password) stored in the `lms_lang` cookie (no URL prefix, English by default). Strings live in `src/lib/i18n/{en,si}.ts` with typed keys: server pages call `getT()`, client components `useT()`. The teacher area and owner-written content (batch titles, materials, settings) stay as written. Messages built in student-facing server actions are translated; deeper service errors stay English for now. The Sinhala text needs a native speaker's read before launch. | Most students read Sinhala first. A cookie keeps links and SEO simple: the public pages stay English. |
 | D-36 | End-to-end tests with Playwright (`npm run e2e`) against a second dev server on port 4510 (`NEXT_DIST_DIR=.next-e2e`, database `lms_e2e` on the dev replica set, storage under `.data/e2e-storage`), so they never touch dev data. The console SMS provider also records messages in an `sms_outbox` collection when `SMS_TEST_OUTBOX=1`, which the tests read for codes. That provider still refuses to run in production. | Click-through checks for the flows that matter (register, pay, approve, MCQ, essay, announcements), repeatable after any change. |
+| D-37 | Dark mode on every page. With no choice stored it follows the device (`prefers-color-scheme`); the sun/moon button in each header stores `lms_theme` = `light` or `dark` in localStorage. An inline script in `<head>` (`src/lib/theme.ts`) sets the `.dark` class on `<html>` before the first paint. There is no cookie and no next-themes dependency, so the root layout stays static-friendly. Colours come from the `.dark` variables in `globals.css`, plus `dark:` variants on the few hard-coded tones. | Many students study at night on phones, and the app looks right whichever theme the phone uses. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -119,7 +120,8 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 - [x] 8.1 Announcements (D-32): model, `/admin/announcements`, dashboard list, optional SMS broadcast.
 - [x] 8.2 Payment CSV export (D-33) and backups (D-34): export route + button, `scripts/backup.sh`, `docs/backups.md`.
 - [x] 8.3 Sinhala student interface (D-35): dictionaries, `getT`/`useT`, switcher, student pages and auth forms. Month names come from a fixed table (phone browsers often lack Sinhala locale data). See `docs/i18n.md`.
-- [x] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above. 10 tests, about 25 s; see `docs/testing.md`.
+- [x] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above. 11 tests, about 33 s; see `docs/testing.md`.
+- [x] 8.5 Dark mode (D-37): palette, head script, header toggles, e2e test.
 
 ## Open questions
 

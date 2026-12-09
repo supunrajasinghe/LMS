@@ -6,6 +6,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export const en = {
   lang: { name: "English", switchLabel: "සිංහල", switchAria: "Switch the language to Sinhala" },
+  theme: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
   common: {
     free: "Free",
     mcq: "MCQ",

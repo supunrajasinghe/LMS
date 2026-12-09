@@ -35,7 +35,7 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/da
       <div className="max-w-lg rounded-2xl border bg-card p-6 text-center">
         {paid ? (
           <>
-            <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+            <CheckCircle2 className="mx-auto size-12 text-success" />
             <p className="mt-3 text-lg font-semibold">{r.received}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {order.duplicate

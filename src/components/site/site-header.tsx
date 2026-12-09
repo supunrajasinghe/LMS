@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { homeFor } from "@/lib/auth/fields";
@@ -25,6 +26,7 @@ export async function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {session ? (
             <Button asChild size="sm">
               <Link href={homeFor(session.user.role)}>
