@@ -17,6 +17,7 @@ Plan 0001 D-6, D-21. The repo's `Dockerfile` builds a Next.js standalone server
   R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_PUBLIC_BUCKET / R2_PRIVATE_BUCKET / R2_PUBLIC_BASE_URL
   PAYHERE_MERCHANT_ID / PAYHERE_MERCHANT_SECRET / PAYHERE_MODE   # optional, docs/payments.md
   SMS_PROVIDER=fitsms / FITSMS_API_TOKEN / SMS_SENDER_ID / SMS_DAILY_CAP   # required, docs/sms.md
+  STUDENT_APP_MIN_VERSION=   # optional, default 1.0.0: older student app versions are asked to update (D-44)
   ```
 - **Domain:** container port 4500, HTTPS on.
 - **Volume:** only if R2 is not set: set `STORAGE_DRIVER=local` (production refuses to start

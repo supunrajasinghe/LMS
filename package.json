@@ -16,6 +16,7 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "payhere:notify": "tsx scripts/payhere-notify.ts",
     "db:backup": "bash scripts/backup.sh",
+    "app:sync": "node scripts/app-sync.mjs",
     "e2e": "playwright test",
     "seed:users": "tsx scripts/seed-users.ts"
   },

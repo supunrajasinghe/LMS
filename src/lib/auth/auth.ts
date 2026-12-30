@@ -7,6 +7,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { bearer } from "better-auth/plugins";
 import { getMongoClient } from "@/lib/db/mongo";
 import { isSriLankaMobileE164, normalizeSriLankaMobile } from "./fields";
 import { consumeVerified } from "@/lib/sms/otp";
@@ -73,10 +74,11 @@ export const auth = betterAuth({
     window: 60,
     max: 100,
     customRules: {
-      "/sign-in/email": { window: 60, max: 10 },
       "/sign-up/email": { window: 60, max: 5 },
     },
   },
+  // Password sign-in only through core.ts, which counts wrong passwords (D-44).
+  disabledPaths: ["/sign-in/email"],
   advanced: { cookiePrefix: "lms" },
 
   hooks: {
@@ -123,6 +125,8 @@ export const auth = betterAuth({
   },
 
   plugins: [
+    // The student app sends its session as `Authorization: Bearer` (D-44).
+    bearer({ requireSignature: true }),
     nextCookies(), // must stay last
   ],
 });
