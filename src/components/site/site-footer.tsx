@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSite } from "@/lib/settings/site";
+import { studentApp } from "@/lib/student-app";
 import { Logo } from "./logo";
 
 export async function SiteFooter() {
@@ -16,6 +17,7 @@ export async function SiteFooter() {
           <ul className="space-y-1.5 text-muted-foreground">
             <li><Link className="hover:text-foreground" href="/materials">Free materials</Link></li>
             <li><Link className="hover:text-foreground" href="/#schedule">Class schedule</Link></li>
+            {studentApp().apkUrl && <li><Link className="hover:text-foreground" href="/app">Student app</Link></li>}
             <li><Link className="hover:text-foreground" href="/register">Join a class</Link></li>
           </ul>
         </div>

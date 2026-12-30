@@ -17,7 +17,11 @@ Plan 0001 D-6, D-21. The repo's `Dockerfile` builds a Next.js standalone server
   R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_PUBLIC_BUCKET / R2_PRIVATE_BUCKET / R2_PUBLIC_BASE_URL
   PAYHERE_MERCHANT_ID / PAYHERE_MERCHANT_SECRET / PAYHERE_MODE   # optional, docs/payments.md
   SMS_PROVIDER=fitsms / FITSMS_API_TOKEN / SMS_SENDER_ID / SMS_DAILY_CAP   # required, docs/sms.md
-  STUDENT_APP_MIN_VERSION=   # optional, default 1.0.0: older student app versions are asked to update (D-44)
+  STUDENT_APP_APK_URL=       # optional: where the Android app file is; turns on the /app page (D-47)
+  STUDENT_APP_VERSION=       # the version of that file, e.g. 1.0.1
+  STUDENT_APP_MIN_VERSION=   # optional, default 1.0.0: older student app versions must update (D-44)
+  JOBS_SECRET=…              # openssl rand -hex 32; the scheduled job below (D-46)
+  EXPO_ACCESS_TOKEN=         # only if "enhanced push security" is on in the Expo account
   ```
 - **Domain:** container port 4500, HTTPS on.
 - **Volume:** only if R2 is not set: set `STORAGE_DRIVER=local` (production refuses to start
@@ -26,6 +30,24 @@ Plan 0001 D-6, D-21. The repo's `Dockerfile` builds a Next.js standalone server
   up: [docs/backups.md](backups.md) (D-34).
 - **Unused uploads:** Overview → *Storage* lists uploads older than 24 h that no record uses and
   deletes them on request (D-23).
+
+## Scheduled job
+
+The student app's "a paper is open" and "results are out" notifications need a call every five
+minutes (D-46). In Dokploy: the application → *Schedules* → cron `*/5 * * * *`, command:
+
+```bash
+node -e "fetch('http://127.0.0.1:4500/api/jobs/notices',{method:'POST',headers:{authorization:'Bearer '+process.env.JOBS_SECRET}}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)})"
+```
+
+A run prints how many papers it announced. Running it more often, or twice at once, is safe.
+
+## A new version of the student app
+
+1. Build the file (`../LMS-mobile/README.md`, "Building") and upload it to the public R2 bucket under
+   a new name, e.g. `app/polilab-1.0.1.apk`.
+2. Set `STUDENT_APP_APK_URL` and `STUDENT_APP_VERSION`, then redeploy. Students see "Version 1.0.1 is ready".
+3. Raise `STUDENT_APP_MIN_VERSION` only when older versions really stop working: it blocks them.
 
 ## First deploy
 

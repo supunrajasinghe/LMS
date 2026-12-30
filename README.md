@@ -50,6 +50,7 @@ The site follows the phone or computer setting until someone presses the sun/moo
 | `db:indexes` | Auth + model indexes (also run on server start) |
 | `seed:demo` | Demo batches and free materials (local DB only) |
 | `seed:users` | Sample teacher + student from `SEED_*` (local DB only; rerun resets their passwords) |
+| `seed:test` | A full class of test data after the two above: 24 students, papers in every state, marks, payments, PDFs (local DB and local files only; rerun starts its own records over) |
 | `test` / `e2e` | Unit tests / Playwright end-to-end ([docs/testing.md](docs/testing.md)) |
 | `payhere:notify` | Fake a signed PayHere notify against the local app ([docs/payments.md](docs/payments.md)) |
 | `auth:set-role` | `--email=…` or `--phone=…` with `--role=ADMIN\|STUDENT`; clears that user's sessions |

@@ -22,6 +22,8 @@ const serverEnv = {
   PUSH_PROVIDER: "console",
   PUSH_TEST_OUTBOX: "1",
   JOBS_SECRET: "e2e-jobs-secret",
+  STUDENT_APP_APK_URL: "https://files.example.test/polilab-1.2.0.apk",
+  STUDENT_APP_VERSION: "1.2.0",
   PAYHERE_MERCHANT_ID: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };

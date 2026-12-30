@@ -28,6 +28,8 @@ export type AppConfig = {
   contact: { phone: string; whatsapp: string };
   /** Older app versions must update before they can go on. */
   minAppVersion: string;
+  /** The version offered at /app, if any: older ones are told about it. */
+  latestAppVersion: string | null;
 };
 
 export type Me = {

@@ -31,6 +31,8 @@ matter (plan 0001, D-36):
 | `08-written-sheet.spec.ts` | Write-only answer sheet: sections, writing spaces, a long answer, section names in marking and results |
 | `09-api.spec.ts` | Student app API: sign-up, sign-in, sign-out, reset, teachers and cookies refused, the wrong-password limit on both the API and the form |
 | `10-api-student.spec.ts` | Student app API: home, classes, locked files, exams, essays and slips |
+| `11-push.spec.ts` | App notifications: who gets them, the five-minute job, once only, forgotten phones |
+| `12-student-app.spec.ts` | The app's install page and the versions it reports |
 
 ### What it runs against
 
