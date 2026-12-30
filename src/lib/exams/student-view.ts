@@ -127,6 +127,7 @@ export function examRow(r: StudentExamRow): ExamRow {
     totalMarks: r.totalMarks,
     state: stateOf(r),
     opensAt: r.opensAt?.toISOString() ?? null,
+    closesAt: r.closesAt?.toISOString() ?? null,
     score: r.score,
     percent: r.percent,
   };

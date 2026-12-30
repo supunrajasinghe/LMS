@@ -5,6 +5,8 @@ import { assertRole } from "@/lib/auth/session";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import { connectDb } from "@/lib/db/mongoose";
 import { Submission } from "@/models/Submission";
+import { pushLater } from "@/lib/push/service";
+import { pushText } from "@/lib/push/text";
 import { noticeText } from "@/lib/sms/notice-text";
 import { notifyStudent } from "@/lib/sms/notices";
 import { ExamError, gradeEssay } from "./service";
@@ -26,7 +28,10 @@ export async function gradeEssayAction(input: {
     const known = new Set(sub?.correctedImageR2Keys ?? []);
     for (const k of input.correctedKeys) if (!known.has(k)) await verifyUpload("corrected", admin.id, k);
     const r = await gradeEssay({ ...input, score: Number(input.score), adminId: admin.id });
-    if (r.firstGrade) notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
+    if (r.firstGrade) {
+      notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
+      pushLater([r.studentId], pushText.marked(r.examId, r.examTitle));
+    }
   } catch (error) {
     if (error instanceof ExamError || error instanceof UploadError) return { error: error.message };
     throw error;
@@ -51,8 +56,11 @@ export async function markWrittenAction(input: z.infer<typeof writtenSchema>): P
   try {
     const r = await markWritten({ ...parsed.data, adminId: admin.id });
     final = r.final;
-    // The SMS carries the score, so it waits until results are out (D-39).
-    if (r.firstGrade && r.released) notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
+    // Both wait until results are out (D-39).
+    if (r.firstGrade && r.released) {
+      notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
+      pushLater([r.studentId], pushText.marked(r.examId, r.examTitle));
+    }
   } catch (error) {
     if (error instanceof ExamError) return { error: error.message };
     throw error;

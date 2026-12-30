@@ -204,6 +204,7 @@ export async function markWritten(input: { submissionId: string; adminId: string
     released: resultsReleased(exam),
     firstGrade: sub.status === "SUBMITTED" && final,
     studentId: String(sub.studentId),
+    examId: String(sub.examId),
     examTitle: exam.title,
     score: after?.score ?? 0,
     total: after?.totalMarks ?? 0,

@@ -16,8 +16,9 @@ export const GET = route(async (req): Promise<Home> => {
     studentAnnouncements(user.id),
   ]);
   const rows = exams.map(examRow);
-  // A running clock first, then what can be done now, then what opens later.
+  // A running clock first, then what can be done now (closing soonest first), then what opens later.
   const order = ["IN_PROGRESS", "TO_DO", "NOT_OPEN"];
+  const closes = (r: (typeof rows)[number]) => (r.closesAt ? Date.parse(r.closesAt) : Number.MAX_SAFE_INTEGER);
   return {
     name: user.name,
     studentCode: user.studentCode ?? null,
@@ -27,7 +28,7 @@ export const GET = route(async (req): Promise<Home> => {
       const status: MonthStatus = c.months.find((m) => m.month === month)?.status ?? "LOCKED";
       return c.mine ? [{ batchId: c.id, title: c.title, status }] : [];
     }),
-    toDo: rows.filter((r) => order.includes(r.state)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)).slice(0, 5),
+    toDo: rows.filter((r) => order.includes(r.state)).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || closes(a) - closes(b)).slice(0, 5),
     results: rows.filter((r) => r.state === "MARKED").slice(0, 3),
     announcements: posts.map(({ id, title, body, batchTitle, createdAt }) => ({ id, title, body, batchTitle, createdAt: createdAt.toISOString() })),
   };

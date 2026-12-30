@@ -116,5 +116,5 @@ export async function gradeEssay(input: {
   const dropped = (sub.correctedImageR2Keys ?? []).filter((k) => !input.correctedKeys.includes(k));
   await Promise.all(dropped.map((k) => storage().delete("private", k).catch(() => {})));
   // Re-marking a paper does not text the student again.
-  return { firstGrade: sub.status === "SUBMITTED", studentId: String(sub.studentId), examTitle: exam.title, score: input.score, total };
+  return { firstGrade: sub.status === "SUBMITTED", studentId: String(sub.studentId), examId: String(sub.examId), examTitle: exam.title, score: input.score, total };
 }

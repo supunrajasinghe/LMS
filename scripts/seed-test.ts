@@ -20,7 +20,7 @@ import type { Db } from "mongodb";
 import { normalizeSriLankaMobile, placeholderEmailFor } from "../src/lib/auth/fields";
 import { nextStudentCode } from "../src/lib/auth/studentCode";
 import { gradeSheet, questionLine, sheetTotal, type SheetAnswer, type SheetQuestion, type WrittenMark } from "../src/lib/exams/sheet";
-import { addMonths, currentMonth, formatLkr, monthLabel } from "../src/lib/months";
+import { addMonths, colomboDate, currentMonth, formatLkr, monthLabel } from "../src/lib/months";
 import { Announcement } from "../src/models/Announcement";
 import { Batch } from "../src/models/Batch";
 import { Exam } from "../src/models/Exam";
@@ -34,6 +34,8 @@ import { answerPage, branchesPicture, put, slip, withPdf } from "./test-data/fil
 const NOW = Date.now();
 const DAY = 86400_000;
 const at = (days: number) => new Date(NOW + days * DAY);
+/** 8.00 am (or another hour) in Colombo, some days from today. */
+const clock = (days: number, hour = 8) => new Date(`${colomboDate(at(days))}T${String(hour).padStart(2, "0")}:00:00+05:30`);
 /** The same name always gives the same id, so a second run replaces instead of adding. */
 const id = (name: string) => new Types.ObjectId(createHash("md5").update(`seed-test:${name}`).digest("hex").slice(0, 24));
 /** 0–1, fixed for a name. */
@@ -88,7 +90,7 @@ async function main() {
   const [teacher, demoUser] = [await user(env("SEED_ADMIN_MOBILE")), await user(env("SEED_STUDENT_MOBILE"))];
   if (!teacher || !demoUser) throw new Error("Run npm run seed:users first.");
   const account = await db.collection("auth_account").findOne({ userId: demoUser._id, providerId: "credential" });
-  const demo: Student = { _id: demoUser._id as Types.ObjectId, code: String(demoUser.studentCode ?? ""), name: String(demoUser.name), ability: 0.8 };
+  const demo: Student = { _id: demoUser._id as Types.ObjectId, code: String(demoUser.studentCode ?? ""), name: String(demoUser.name), ability: 0.7 };
   const others = await students(db, String(account!.password));
 
   const batch = async (title: string) => {
@@ -224,11 +226,11 @@ async function main() {
     paper("Free quiz — political thinkers", "MCQ", null, 10, { questions: questions(THINKERS), durationMinutes: 15 }),
     paper("Free quiz — the United Nations", "MCQ", null, 40, { questions: questions(WORLD), durationMinutes: 10 }),
     paper("International relations — weekly test", "MCQ", T(1), 1, { questions: questions([...WORLD, ...THINKERS.slice(0, 5)]), durationMinutes: 20 }),
-    paper("Term test, Paper I — answer sheet", "SHEET", T(0), 3, { ...layout("term"), durationMinutes: 90, opensAt: at(-1), closesAt: at(7), instructions: "The question paper was sent by email. Mark your answers here." }),
-    paper("Weekend paper 12 — answer sheet", "SHEET", T(0), 2, { ...layout("w12"), durationMinutes: 60, opensAt: at(-1.5), closesAt: at(2) }),
-    paper("Weekend paper 13 — answer sheet", "SHEET", T(1), 1, { ...layout("w13"), durationMinutes: 60, opensAt: at(3), closesAt: at(5) }),
-    paper("November paper — answer sheet".replace("November", monthLabel(m(-1)).split(" ")[0]), "SHEET", T(-1), 35, { ...layout("nov"), durationMinutes: 90, opensAt: at(-31), closesAt: at(-29) }),
-    paper("Weekend paper 11 — answer sheet", "SHEET", T(0), 9, { ...layout("w11"), durationMinutes: 60, opensAt: at(-8), closesAt: at(-6) }),
+    paper("Term test, Paper I — answer sheet", "SHEET", T(0), 3, { ...layout("term"), durationMinutes: 90, opensAt: clock(-1), closesAt: clock(7, 20), instructions: "The question paper was sent by email. Mark your answers here." }),
+    paper("Weekend paper 12 — answer sheet", "SHEET", T(0), 2, { ...layout("w12"), durationMinutes: 60, opensAt: clock(-1), closesAt: clock(2, 20) }),
+    paper("Weekend paper 13 — answer sheet", "SHEET", T(1), 1, { ...layout("w13"), durationMinutes: 60, opensAt: clock(3), closesAt: clock(5, 20) }),
+    paper("November paper — answer sheet".replace("November", monthLabel(m(-1)).split(" ")[0]), "SHEET", T(-1), 35, { ...layout("nov"), durationMinutes: 90, opensAt: clock(-31), closesAt: clock(-29, 20) }),
+    paper("Weekend paper 11 — answer sheet", "SHEET", T(0), 9, { ...layout("w11"), durationMinutes: 60, opensAt: clock(-8), closesAt: clock(-6, 20) }),
     paper("Essay: the separation of powers", "ESSAY", T(0), 3, essay),
     paper("Essay: the presidency, 1972 and 1978", "ESSAY", T(-1), 20, essay),
     paper("Essay: provincial councils", "ESSAY", T(-2), 55, essay),

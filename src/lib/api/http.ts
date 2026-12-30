@@ -64,19 +64,27 @@ export function route<C = unknown>(handler: (req: NextRequest, ctx: C) => Promis
  * browser cookie, so another website can't make a signed-in browser call this API.
  */
 export async function requireStudent(req: NextRequest) {
-  const user = await optionalStudent(req);
-  if (!user) throw new AuthError(401);
-  return user;
+  return (await requireStudentSession(req)).user;
+}
+
+export async function requireStudentSession(req: NextRequest) {
+  const session = await studentSession(req);
+  if (!session) throw new AuthError(401);
+  return session;
 }
 
 /** For the few routes that also work signed out. */
 export async function optionalStudent(req: NextRequest) {
+  return (await studentSession(req))?.user ?? null;
+}
+
+async function studentSession(req: NextRequest) {
   const authorization = req.headers.get("authorization");
   if (!authorization) return null;
   const session = await auth.api.getSession({ headers: new Headers({ authorization }), query: { disableCookieCache: true } });
   if (!session) throw new AuthError(401);
   if (session.user.role !== "STUDENT") throw new AuthError(403);
-  return session.user;
+  return { user: session.user, sessionId: session.session.id };
 }
 
 const MAX_BODY_BYTES = 64 * 1024;

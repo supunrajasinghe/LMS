@@ -114,6 +114,7 @@ export type ExamRow = {
   totalMarks: number;
   state: ExamState;
   opensAt: string | null;
+  closesAt: string | null;
   score: number | null;
   percent: number | null;
 };

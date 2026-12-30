@@ -19,6 +19,9 @@ const serverEnv = {
   STORAGE_DRIVER: "local",
   SMS_PROVIDER: "console",
   SMS_TEST_OUTBOX: "1",
+  PUSH_PROVIDER: "console",
+  PUSH_TEST_OUTBOX: "1",
+  JOBS_SECRET: "e2e-jobs-secret",
   PAYHERE_MERCHANT_ID: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };

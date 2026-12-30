@@ -61,6 +61,9 @@ const examSchema = new Schema(
     /** Always set on an answer sheet, optional on an MCQ paper (D-39, D-42). */
     opensAt: { type: Date },
     closesAt: { type: Date },
+    /** The opening and closing time that students were already notified about (D-46). */
+    openNoticeFor: { type: Date },
+    resultsNoticeFor: { type: Date },
     isPublished: { type: Boolean, default: false },
   },
   { timestamps: true, collection: "exams" },

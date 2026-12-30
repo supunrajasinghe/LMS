@@ -26,6 +26,7 @@ export type StudentExamRow = {
   score: number | null;
   /** Answer sheet only (D-39). */
   opensAt: Date | null;
+  closesAt: Date | null;
   phase: "BEFORE" | "OPEN" | "CLOSED";
 };
 
@@ -74,6 +75,7 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
       score: status === "GRADED" ? (s!.score ?? 0) : null,
       percent: status === "GRADED" ? percent(s!.score, s!.totalMarks) : null,
       opensAt: e.opensAt ?? null,
+      closesAt: e.closesAt ?? null,
       phase: sheetPhase(e),
     };
   });

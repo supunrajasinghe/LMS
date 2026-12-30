@@ -5,6 +5,8 @@ import { Types } from "mongoose";
 import { getDb } from "@/lib/db/mongo";
 import { connectDb } from "@/lib/db/mongoose";
 import { addMonths, currentMonth } from "@/lib/months";
+import { pushLater } from "@/lib/push/service";
+import { pushText } from "@/lib/push/text";
 import { getSite } from "@/lib/settings/site";
 import { dailyRemaining, sendSms } from "@/lib/sms";
 import { Announcement } from "@/models/Announcement";
@@ -67,6 +69,8 @@ export async function postAnnouncement(input: {
     createdBy: new Types.ObjectId(input.adminId),
     sms: { requested: input.sendSms, recipients: input.sendSms ? phones.length : 0 },
   });
+  // Free, so every post goes to the phones that have the app (D-46).
+  if (people.length) pushLater(people.map((p) => p._id), pushText.announcement(input.title, input.body));
   if (input.sendSms) {
     const text = announcementSms(splitSiteName((await getSite()).name).short, input.title, input.body);
     after(() => broadcast(doc._id, phones, text));
