@@ -117,6 +117,12 @@ export async function listStudentCards(studentId: string): Promise<CardRow[]> {
   return cards.map((c) => ({ batchId: String(c.batchId), month: c.month, status: c.status as CardStatus }));
 }
 
+export async function cardStatus(studentId: string, batchId: string, month: string): Promise<CardStatus | null> {
+  await connectDb();
+  const card = await StudentCard.findOne({ studentId: new Types.ObjectId(studentId), batchId: new Types.ObjectId(batchId), month }, { status: 1 }).lean();
+  return (card?.status as CardStatus | undefined) ?? null;
+}
+
 /* ---------- admin ---------- */
 
 /** One row per slip: a multi-month slip (D-29) is one row with every month and the total. */

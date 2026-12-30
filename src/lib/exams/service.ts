@@ -5,9 +5,16 @@ import { connectDb } from "@/lib/db/mongoose";
 import { storage } from "@/lib/storage";
 import { Exam, type ExamDoc } from "@/models/Exam";
 import { Submission, type SubmissionDoc } from "@/models/Submission";
+import { verifyUpload } from "@/lib/uploads/server";
 import { MAX_ANSWER_PHOTOS, MAX_CORRECTED_PHOTOS, SUBMIT_GRACE_SECONDS, isPdfKey, type ExamType } from "./constants";
 
 export class ExamError extends Error {}
+/** The paper doesn't exist (for this student). */
+export class ExamNotFoundError extends ExamError {}
+/** A paid paper without an active card. */
+export class ExamLockedError extends ExamError {}
+/** The clock ran out before this answer arrived. */
+export class TimeUpError extends ExamError {}
 
 export type Viewer = { id: string; role?: string | null };
 export type ExamLean = ExamDoc & { _id: Types.ObjectId; createdAt: Date };
@@ -34,8 +41,8 @@ export async function canAccessExam(viewer: Viewer, exam: ExamLean): Promise<boo
 
 export async function requireExam(viewer: Viewer, examId: string, type?: ExamType) {
   const exam = await loadExam(examId);
-  if (!exam || (type && exam.type !== type)) throw new ExamError("Exam not found.");
-  if (!(await canAccessExam(viewer, exam))) throw new ExamError("This exam is locked for you.");
+  if (!exam || (type && exam.type !== type)) throw new ExamNotFoundError("Exam not found.");
+  if (!(await canAccessExam(viewer, exam))) throw new ExamLockedError("This exam is locked for you.");
   return exam;
 }
 
@@ -51,7 +58,7 @@ export function graceDeadline(sub: { deadlineAt?: Date | null }) {
 
 /* ---------- essay ---------- */
 
-/** Sends (or, until marked, replaces) the answer photos. */
+/** Sends (or, until marked, replaces) the answer photos. New uploads are checked; UploadError when one is missing or not theirs. */
 export async function submitEssay(viewer: Viewer, examId: string, keys: string[]) {
   const exam = await requireExam(viewer, examId, "ESSAY");
   if (keys.length === 0) throw new ExamError("Add at least one photo of your answers, or a PDF.");
@@ -60,6 +67,8 @@ export async function submitEssay(viewer: Viewer, examId: string, keys: string[]
   if (keys.some(isPdfKey) && keys.length > 1) throw new ExamError("Send either photos or one PDF, not both.");
   const existing = await findSubmission(examId, viewer.id);
   if (existing?.status === "GRADED") throw new ExamError("This paper is already marked.");
+  const known = new Set(existing?.essayImageR2Keys ?? []);
+  await Promise.all(keys.filter((k) => !known.has(k)).map((k) => verifyUpload(isPdfKey(k) ? "answer-pdf" : "answer", viewer.id, k)));
   await Submission.updateOne(
     { examId: exam._id, studentId: new Types.ObjectId(viewer.id) },
     {

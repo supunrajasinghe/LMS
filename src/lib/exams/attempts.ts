@@ -5,7 +5,7 @@ import { connectDb } from "@/lib/db/mongoose";
 import { Exam, type ExamDoc } from "@/models/Exam";
 import { Submission, type SubmissionDoc } from "@/models/Submission";
 import { SUBMIT_GRACE_SECONDS } from "./constants";
-import { ExamError, findSubmission, graceDeadline, isId, requireExam, type ExamLean, type SubmissionLean, type Viewer } from "./service";
+import { ExamError, ExamNotFoundError, findSubmission, graceDeadline, isId, requireExam, TimeUpError, type ExamLean, type SubmissionLean, type Viewer } from "./service";
 import { cleanSheetAnswer, gradeSheet, questionLine, readAnswers, resultsReleased, sheetDeadline, sheetPhase, type SheetKind, type SheetQuestion, type SheetSection, type WritingSpace, type WrittenMark } from "./sheet";
 
 /** The lines to mark: an answer sheet's rows or an MCQ paper's questions ([] for an essay). */
@@ -33,7 +33,7 @@ export function writtenMarksOf(sub: Pick<SubmissionDoc, "writtenMarks">): Writte
 /** An MCQ paper or answer sheet the viewer may open. */
 async function requireTimed(viewer: Viewer, examId: string): Promise<ExamLean> {
   const exam = await requireExam(viewer, examId);
-  if (exam.type === "ESSAY") throw new ExamError("Exam not found.");
+  if (exam.type === "ESSAY") throw new ExamNotFoundError("Exam not found.");
   return exam;
 }
 
@@ -89,7 +89,7 @@ export async function saveAnswer(viewer: Viewer, examId: string, questionIndex: 
     ],
     { updatePipeline: true },
   );
-  if (res.matchedCount === 0) throw new ExamError("Time is up — your answers were submitted.");
+  if (res.matchedCount === 0) throw new TimeUpError("Time is up — your answers were submitted.");
 }
 
 /**

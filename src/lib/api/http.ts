@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import type { Fail } from "@/lib/auth/core";
 import { AuthError } from "@/lib/auth/session";
+import { CardError } from "@/lib/cards/service";
+import { ExamError, ExamLockedError, ExamNotFoundError, TimeUpError } from "@/lib/exams/service";
+import { FileError } from "@/lib/files/access";
+import { UploadError } from "@/lib/uploads/server";
 import type { ApiErrorBody, ApiErrorCode } from "./types";
 
 export class ApiError extends Error {
@@ -24,6 +28,18 @@ function errorResponse(status: number, error: ApiErrorBody) {
   return NextResponse.json({ error }, { status, headers });
 }
 
+/** What the services refuse, in the API's words. Their messages are written for students. */
+function serviceError(error: unknown): [number, ApiErrorBody] | null {
+  if (!(error instanceof Error)) return null;
+  const body = (code: ApiErrorCode): ApiErrorBody => ({ code, message: error.message });
+  if (error instanceof ExamNotFoundError) return [404, body("NOT_FOUND")];
+  if (error instanceof ExamLockedError) return [403, body("FORBIDDEN")];
+  if (error instanceof TimeUpError) return [409, body("TIME_UP")];
+  if (error instanceof ExamError || error instanceof CardError || error instanceof UploadError) return [422, body("INVALID")];
+  if (error instanceof FileError) return [error.status, body(error.status === 401 ? "SIGNED_OUT" : error.status === 403 ? "FORBIDDEN" : "NOT_FOUND")];
+  return null;
+}
+
 /** Wraps a handler: its return value becomes `{ data }`, a thrown error becomes `{ error }`. */
 export function route<C = unknown>(handler: (req: NextRequest, ctx: C) => Promise<unknown>) {
   return async (req: NextRequest, ctx: C) => {
@@ -35,6 +51,8 @@ export function route<C = unknown>(handler: (req: NextRequest, ctx: C) => Promis
       if (error instanceof AuthError) {
         return errorResponse(error.status, { code: error.status === 401 ? "SIGNED_OUT" : "FORBIDDEN", message: error.message });
       }
+      const known = serviceError(error);
+      if (known) return errorResponse(...known);
       console.error(`[api] ${req.method} ${req.nextUrl.pathname} failed:`, error);
       return errorResponse(500, { code: "ERROR", message: "Something went wrong. Please try again." });
     }
@@ -46,10 +64,16 @@ export function route<C = unknown>(handler: (req: NextRequest, ctx: C) => Promis
  * browser cookie, so another website can't make a signed-in browser call this API.
  */
 export async function requireStudent(req: NextRequest) {
-  const authorization = req.headers.get("authorization") ?? "";
-  const session = authorization
-    ? await auth.api.getSession({ headers: new Headers({ authorization }), query: { disableCookieCache: true } })
-    : null;
+  const user = await optionalStudent(req);
+  if (!user) throw new AuthError(401);
+  return user;
+}
+
+/** For the few routes that also work signed out. */
+export async function optionalStudent(req: NextRequest) {
+  const authorization = req.headers.get("authorization");
+  if (!authorization) return null;
+  const session = await auth.api.getSession({ headers: new Headers({ authorization }), query: { disableCookieCache: true } });
   if (!session) throw new AuthError(401);
   if (session.user.role !== "STUDENT") throw new AuthError(403);
   return session.user;

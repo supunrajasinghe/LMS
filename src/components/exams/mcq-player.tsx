@@ -6,17 +6,15 @@ import { AttemptBar, FinishDialog, WrittenBox } from "@/components/exams/attempt
 import { EMPTY_ANSWER, isAnswered, useAttempt, type Answer } from "@/components/exams/use-attempt";
 import { Button } from "@/components/ui/button";
 import { OPTION_LETTERS } from "@/lib/exams/constants";
-import type { SheetKind } from "@/lib/exams/sheet";
+import type { ExamQuestion } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
-
-/** Correct answers and explanations are never sent to this component. */
-export type PlayerQuestion = { questionText: string; hasImage: boolean; kind: SheetKind; options: string[]; marks: number };
 
 type Props = {
   examId: string;
   title: string;
-  questions: PlayerQuestion[];
+  /** Correct answers and explanations are never sent to this component. */
+  questions: ExamQuestion[];
   /** Marks show at once after finishing; false when they wait for the paper to close. */
   marksAtOnce: boolean;
   initialAnswers: Record<number, Answer>;
@@ -46,7 +44,7 @@ export function McqPlayer({ title, questions, marksAtOnce, ...options }: Props) 
           {p.questionOf(current + 1, questions.length)}
           {q.marks !== 1 && <span className="text-muted-foreground">{p.marks(q.marks)}</span>}
         </p>
-        {q.questionText && <p className="mt-2 whitespace-pre-wrap text-lg leading-relaxed">{q.questionText}</p>}
+        {q.text && <p className="mt-2 whitespace-pre-wrap text-lg leading-relaxed">{q.text}</p>}
         {q.hasImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/files/exam/${options.examId}?q=${current}`} alt={p.picture(current + 1)} className="mt-3 h-64 w-full rounded-lg border bg-muted object-contain sm:h-80" />

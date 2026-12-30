@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleSlash, Clock, XCircle } from "lucide-react";
 import { OPTION_LETTERS } from "@/lib/exams/constants";
-import type { ExamLean } from "@/lib/exams/service";
-import type { SheetAnswer, SheetLine, SheetQuestion } from "@/lib/exams/sheet";
+import type { MarkedQuestion } from "@/lib/api/types";
+import type { SheetAnswer, SheetLine } from "@/lib/exams/sheet";
 import type { Dict } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -15,26 +15,25 @@ const ICONS: Record<SheetLine["state"], { icon: typeof Clock; className: string 
 };
 
 /** Every question with the student's answer, the right one and the explanation. */
-export function McqReview({ exam, questionLines, answers, lines, t }: { exam: ExamLean; questionLines: SheetQuestion[]; answers: SheetAnswer[]; lines: SheetLine[]; t: Dict }) {
+export function McqReview({ examId, questions, answers, t }: { examId: string; questions: MarkedQuestion[]; answers: SheetAnswer[]; t: Dict }) {
   const x = t.exam;
   const by = new Map(answers.map((a) => [a.questionIndex, a]));
   return (
     <ol className="space-y-4">
-      {exam.questions.map((q, i) => {
-        const { kind, correct, marks } = questionLines[i];
-        const line = lines[i];
+      {questions.map((q, i) => {
+        const { kind, correct, marks, line } = q;
         const picked = by.get(i)?.selected ?? [];
         const { icon: Icon, className } = line.state === "MARKED" && line.marks === 0 ? { icon: CircleSlash, className: "text-muted-foreground" } : ICONS[line.state];
         return (
           <li key={i} className="rounded-2xl border bg-card p-4 sm:p-5">
             <div className="flex items-start gap-2">
               <Icon className={cn("mt-0.5 size-5 shrink-0", className)} />
-              <p className="min-w-0 flex-1 whitespace-pre-wrap"><span className="font-semibold">{i + 1}.</span> {q.questionText}</p>
+              <p className="min-w-0 flex-1 whitespace-pre-wrap"><span className="font-semibold">{i + 1}.</span> {q.text}</p>
               <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{line.marks === null ? t.sheet.lines.toMark : `${line.marks}/${marks}`}</span>
             </div>
-            {q.questionImageR2Key && (
+            {q.hasImage && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/files/exam/${exam._id}?q=${i}`} alt="" className="mt-3 max-h-64 rounded-lg border object-contain" />
+              <img src={`/api/files/exam/${examId}?q=${i}`} alt="" className="mt-3 max-h-64 rounded-lg border object-contain" />
             )}
             {kind === "WRITTEN" ? (
               line.state !== "BLANK" && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg border px-3 py-2 text-sm">{by.get(i)!.text}</p>

@@ -8,10 +8,10 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { isPdfKey } from "@/lib/exams/constants";
-import { percent } from "@/lib/exams/grading";
-import { canAccessExam, findSubmission, loadExam } from "@/lib/exams/service";
+import { loadExam } from "@/lib/exams/service";
+import { examView } from "@/lib/exams/student-view";
 import { getLang, getT } from "@/lib/i18n/server";
-import { monthLabel, payableMonths } from "@/lib/months";
+import { monthLabel } from "@/lib/months";
 
 export const metadata: Metadata = { title: "Exam" };
 
@@ -28,8 +28,8 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
   );
   const subtitle = exam.visibility === "PUBLIC" ? x.freePaper : exam.month ? monthLabel(exam.month, "long", lang) : "";
 
-  if (!(await canAccessExam(user, exam))) {
-    const payable = exam.month && payableMonths().includes(exam.month);
+  const view = await examView(user.id, exam);
+  if (view.state === "LOCKED") {
     return (
       <>
         <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
@@ -37,18 +37,18 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
           <Lock className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 font-semibold">{x.lockedTitle}</p>
           <p className="mt-1 text-sm text-muted-foreground">{x.lockedBody(exam.month ? monthLabel(exam.month, "long", lang) : null)}</p>
-          {payable && (
-            <Button asChild className="mt-5"><Link href={`/dashboard/payments?batch=${exam.batchId}&month=${exam.month}`}>{t.month.payFor(monthLabel(exam.month!, "short", lang))}</Link></Button>
+          {view.pay && (
+            <Button asChild className="mt-5"><Link href={`/dashboard/payments?batch=${view.pay.batchId}&month=${view.pay.month}`}>{t.month.payFor(monthLabel(view.pay.month, "short", lang))}</Link></Button>
           )}
         </div>
       </>
     );
   }
 
-  if (exam.type !== "ESSAY") return <AttemptExam exam={exam} studentId={user.id} subtitle={subtitle} back={back} />;
+  if (view.state !== "ESSAY") return <AttemptExam view={view} subtitle={subtitle} back={back} />;
 
-  const sub = await findSubmission(id, user.id);
-  const graded = sub?.status === "GRADED";
+  const { sent } = view;
+  const marked = sent?.marked;
   return (
     <>
       <PageHeader title={exam.title} description={`${subtitle} · ${x.essaySubtitle(exam.totalMarks ?? 0, exam.durationMinutes)}`}>{back}</PageHeader>
@@ -59,19 +59,19 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
             {exam.instructions && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{exam.instructions}</p>}
             <Button variant="secondary" asChild className="mt-4"><a href={`/api/files/exam/${id}`} target="_blank" rel="noreferrer"><Download /> {x.openPaper}</a></Button>
           </div>
-          {graded && (
+          {marked && (
             <div className="rounded-2xl border bg-card p-5">
               <p className="text-sm text-muted-foreground">{x.yourMarks}</p>
-              <p className="text-3xl font-semibold tabular-nums">{sub!.score}<span className="text-lg text-muted-foreground">/{sub!.totalMarks}</span> <span className="text-lg text-primary">{percent(sub!.score, sub!.totalMarks)}%</span></p>
-              {sub!.teacherFeedback && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">{x.teacher}</span>{sub!.teacherFeedback}</p>}
-              {(sub!.correctedImageR2Keys?.length ?? 0) > 0 && (
+              <p className="text-3xl font-semibold tabular-nums">{marked.score}<span className="text-lg text-muted-foreground">/{marked.totalMarks}</span> <span className="text-lg text-primary">{marked.percent}%</span></p>
+              {marked.feedback && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">{x.teacher}</span>{marked.feedback}</p>}
+              {marked.pages > 0 && (
                 <div className="mt-4">
                   <p className="mb-2 text-sm font-medium">{x.markedPages}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {sub!.correctedImageR2Keys!.map((_, i) => (
-                      <a key={i} href={`/api/files/submission/${sub!._id}?kind=corrected&n=${i}`} target="_blank" rel="noreferrer">
+                    {Array.from({ length: marked.pages }, (_, i) => (
+                      <a key={i} href={`/api/files/submission/${sent.submissionId}?kind=corrected&n=${i}`} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`/api/files/submission/${sub!._id}?kind=corrected&n=${i}`} alt={x.markedPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
+                        <img src={`/api/files/submission/${sent.submissionId}?kind=corrected&n=${i}`} alt={x.markedPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
                       </a>
                     ))}
                   </div>
@@ -81,26 +81,26 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
           )}
         </section>
         <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-semibold">{graded ? x.yourPages : x.uploadAnswers}</h2>
-          {sub?.status === "SUBMITTED" && (
+          <h2 className="font-semibold">{marked ? x.yourPages : x.uploadAnswers}</h2>
+          {sent && !marked && (
             <p className="mb-4 mt-2 flex items-center gap-2 rounded-lg bg-highlight/15 px-3 py-2 text-sm"><Clock className="size-4" /> {x.sentNote}</p>
           )}
-          {graded && sub!.essayImageR2Keys!.some(isPdfKey) ? (
-            <a href={`/api/files/submission/${sub!._id}?kind=answer&n=0`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-3 rounded-xl border bg-background p-3 text-sm hover:bg-muted">
+          {marked && sent.pages.some(isPdfKey) ? (
+            <a href={`/api/files/submission/${sent.submissionId}?kind=answer&n=0`} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-3 rounded-xl border bg-background p-3 text-sm hover:bg-muted">
               <FileText className="size-5 text-primary" /> <span className="font-medium">{x.yourPdf}</span>
             </a>
-          ) : graded ? (
+          ) : marked ? (
             <div className="mt-3 grid grid-cols-3 gap-2">
-              {sub!.essayImageR2Keys!.map((_, i) => (
-                <a key={i} href={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} target="_blank" rel="noreferrer">
+              {sent.pages.map((_, i) => (
+                <a key={i} href={`/api/files/submission/${sent.submissionId}?kind=answer&n=${i}`} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/files/submission/${sub!._id}?kind=answer&n=${i}`} alt={x.answerPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
+                  <img src={`/api/files/submission/${sent.submissionId}?kind=answer&n=${i}`} alt={x.answerPage(i + 1)} className="aspect-[3/4] w-full rounded-lg border object-cover" />
                 </a>
               ))}
             </div>
           ) : (
             <div className="mt-3">
-              <EssayUploader key={(sub?.essayImageR2Keys ?? []).join(",")} examId={id} submissionId={sub ? String(sub._id) : null} savedKeys={sub?.essayImageR2Keys ?? []} />
+              <EssayUploader key={(sent?.pages ?? []).join(",")} examId={id} submissionId={sent?.submissionId ?? null} savedKeys={sent?.pages ?? []} />
             </div>
           )}
         </section>
