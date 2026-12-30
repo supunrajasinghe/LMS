@@ -84,3 +84,27 @@ export function formatLkr(amount: number): string {
 export function colomboDate(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** The Colombo wall clock as a Date whose UTC parts read as local time (UTC+5:30, no DST). */
+const colomboClock = (date: Date) => new Date(date.getTime() + 5.5 * 3600_000);
+
+/** "31 Dec, 9.00 am" / "දෙසැ 31, පෙ.ව. 9.00" in Asia/Colombo. */
+export function dateTimeLabel(date: Date, lang: "en" | "si" = "en"): string {
+  const c = colomboClock(date);
+  const h = c.getUTCHours();
+  const time = `${h % 12 || 12}.${pad2(c.getUTCMinutes())}`;
+  return lang === "si" ? `${dayMonth(date, "si")}, ${h < 12 ? "පෙ.ව." : "ප.ව."} ${time}` : `${dayMonth(date)}, ${time} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** Value for <input type="datetime-local">, in Colombo time. */
+export function toDateTimeInput(date: Date | null | undefined): string {
+  return date ? colomboClock(date).toISOString().slice(0, 16) : "";
+}
+
+/** Reads a datetime-local value as Colombo time; null when it isn't one. */
+export function fromDateTimeInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}:00+05:30`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}

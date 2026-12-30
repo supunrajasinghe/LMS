@@ -1,4 +1,5 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { MAX_WRITTEN_LENGTH } from "@/lib/exams/sheet";
 import { SUBMISSION_STATUSES } from "@/lib/exams/constants";
 
 /**
@@ -13,10 +14,23 @@ const submissionSchema = new Schema(
     startedAt: { type: Date },
     deadlineAt: { type: Date },
     submittedAt: { type: Date },
+    /** Answers of MCQ papers sat before D-42; new ones go to sheetAnswers. Read both with readAnswers(). */
     mcqAnswers: {
       type: [{ _id: false, questionIndex: { type: Number, required: true }, selectedOptionIndex: { type: Number, required: true } }],
       default: [],
     },
+    /** Answer sheet and MCQ (D-38, D-42): chosen options, or the text of a written answer. */
+    sheetAnswers: {
+      type: [{ _id: false, questionIndex: { type: Number, required: true }, selected: { type: [Number], default: [] }, text: { type: String, default: "", maxlength: MAX_WRITTEN_LENGTH } }],
+      default: [],
+    },
+    /** Marks the teacher gave each written answer. */
+    writtenMarks: {
+      type: [{ _id: false, questionIndex: { type: Number, required: true }, marks: { type: Number, required: true, min: 0 } }],
+      default: [],
+    },
+    /** false = SUBMITTED but nothing for the teacher to mark (D-40). Unset on essays. */
+    needsMarking: { type: Boolean },
     score: { type: Number },
     totalMarks: { type: Number },
     essayImageR2Keys: { type: [String], default: [] },

@@ -7,6 +7,8 @@ import { StudentCard } from "@/models/StudentCard";
 import { Submission } from "@/models/Submission";
 import type { ExamType, SubmissionStatus } from "./constants";
 import { percent } from "./grading";
+import { resultsReleased, sheetPhase } from "./sheet";
+import { closeExpiredAttempts } from "./attempts";
 
 export type StudentExamRow = {
   id: string;
@@ -22,7 +24,15 @@ export type StudentExamRow = {
   status: SubmissionStatus | null;
   percent: number | null;
   score: number | null;
+  /** Answer sheet only (D-39). */
+  opensAt: Date | null;
+  phase: "BEFORE" | "OPEN" | "CLOSED";
 };
+
+/** Unlocked and still possible to do (or finish). */
+export const isToDo = (r: StudentExamRow) => r.unlocked && (r.status === "IN_PROGRESS" || (r.status === null && r.phase !== "CLOSED"));
+/** Paid for but closed before the student sat it. */
+export const isMissed = (r: StudentExamRow) => r.unlocked && r.status === null && r.phase === "CLOSED";
 
 /**
  * Published exams for a student: free ones, paid ones they have an ACTIVE
@@ -31,6 +41,7 @@ export type StudentExamRow = {
 export async function listStudentExams(studentId: string, filter: { batchId?: string; month?: string } = {}): Promise<StudentExamRow[]> {
   await connectDb();
   const sid = new Types.ObjectId(studentId);
+  await closeExpiredAttempts({ studentId: sid });
   const cards = await StudentCard.find({ studentId: sid }, { batchId: 1, month: 1, status: 1 }).lean();
   const active = new Set(cards.filter((c) => c.status === "ACTIVE").map((c) => `${c.batchId}:${c.month}`));
   const myBatches = [...new Set(cards.map((c) => String(c.batchId)))].map((id) => new Types.ObjectId(id));
@@ -46,6 +57,8 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
   const titles = new Map(batches.map((b) => [String(b._id), b.title]));
   return exams.map((e) => {
     const s = subBy.get(String(e._id));
+    // A sheet's marks stay hidden until the paper closes.
+    const status = s?.status === "GRADED" && !resultsReleased(e) ? "SUBMITTED" : ((s?.status as SubmissionStatus | undefined) ?? null);
     return {
       id: String(e._id),
       title: e.title,
@@ -57,9 +70,11 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
       durationMinutes: e.durationMinutes,
       totalMarks: e.totalMarks ?? 0,
       unlocked: e.visibility === "PUBLIC" || active.has(`${e.batchId}:${e.month}`),
-      status: (s?.status as SubmissionStatus | undefined) ?? null,
-      score: s?.status === "GRADED" ? (s.score ?? 0) : null,
-      percent: s?.status === "GRADED" ? percent(s.score, s.totalMarks) : null,
+      status,
+      score: status === "GRADED" ? (s!.score ?? 0) : null,
+      percent: status === "GRADED" ? percent(s!.score, s!.totalMarks) : null,
+      opensAt: e.opensAt ?? null,
+      phase: sheetPhase(e),
     };
   });
 }
@@ -69,7 +84,7 @@ export async function studentExamStats(studentId: string) {
   const rows = await listStudentExams(studentId);
   const graded = rows.filter((r) => r.percent !== null);
   return {
-    toDo: rows.filter((r) => r.unlocked && (r.status === null || r.status === "IN_PROGRESS")).length,
+    toDo: rows.filter(isToDo).length,
     averagePercent: graded.length ? Math.round(graded.reduce((n, r) => n + r.percent!, 0) / graded.length) : null,
   };
 }

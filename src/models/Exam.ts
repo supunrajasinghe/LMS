@@ -1,5 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { EXAM_TYPES } from "@/lib/exams/constants";
+import { SHEET_KINDS, WRITING_SPACES } from "@/lib/exams/sheet";
 import { VISIBILITIES } from "@/lib/materials/constants";
 
 const paidOnly = function (this: { visibility?: string }) {
@@ -8,11 +9,31 @@ const paidOnly = function (this: { visibility?: string }) {
 
 const questionSchema = new Schema(
   {
-    questionText: { type: String, required: true, maxlength: 4000 },
+    /** Empty when the question is only a picture. */
+    questionText: { type: String, default: "", maxlength: 4000 },
     questionImageR2Key: { type: String },
-    options: { type: [String], required: true },
-    correctOptionIndex: { type: Number, required: true, min: 0 },
+    options: { type: [String], default: [] },
+    /** One answer, several or written (plan 0001 D-42); none = one answer. */
+    kind: { type: String, enum: SHEET_KINDS, default: "SINGLE" },
+    /** The right option of a one-answer question; `correctOptions` is for several answers. */
+    correctOptionIndex: { type: Number, min: 0 },
+    correctOptions: { type: [Number], default: undefined },
+    marks: { type: Number, default: 1, min: 0.5, max: 100 },
     explanation: { type: String, default: "", maxlength: 4000 },
+  },
+  { _id: false },
+);
+
+/** One line of an answer sheet (plan 0001 D-38). An empty `correct` = key not entered yet. */
+const sheetQuestionSchema = new Schema(
+  {
+    kind: { type: String, enum: SHEET_KINDS, required: true },
+    optionCount: { type: Number, required: true, min: 0, max: 6 },
+    marks: { type: Number, required: true, min: 0.5, max: 100 },
+    correct: { type: [Number], default: [] },
+    modelAnswer: { type: String, default: "", maxlength: 1000 },
+    /** Written questions: the size of the writing space (D-43). */
+    space: { type: String, enum: WRITING_SPACES },
   },
   { _id: false },
 );
@@ -30,9 +51,16 @@ const examSchema = new Schema(
     /** Essay question paper (private bucket). */
     paperR2Key: { type: String },
     paperFileName: { type: String },
-    /** Essay: marks the teacher grades out of. MCQ: one mark per question. */
+    /** Essay: marks the teacher grades out of. MCQ and answer sheet: the sum of the questions. */
     totalMarks: { type: Number, min: 1, max: 1000 },
     questions: { type: [questionSchema], default: [] },
+    /** Answer sheet only (D-38). */
+    sheet: { type: [sheetQuestionSchema], default: [] },
+    /** Named parts of an answer sheet: each runs from question index `start` to the next (D-43). */
+    sheetSections: { type: [{ _id: false, title: { type: String, required: true, maxlength: 100 }, start: { type: Number, required: true, min: 0 } }], default: [] },
+    /** Always set on an answer sheet, optional on an MCQ paper (D-39, D-42). */
+    opensAt: { type: Date },
+    closesAt: { type: Date },
     isPublished: { type: Boolean, default: false },
   },
   { timestamps: true, collection: "exams" },

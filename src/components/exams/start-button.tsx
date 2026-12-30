@@ -4,7 +4,7 @@ import { Loader2, Play } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { startMcqAction } from "@/lib/exams/student-actions";
+import { startAttemptAction } from "@/lib/exams/student-actions";
 import { useMessage, useT } from "@/lib/i18n/client";
 
 export function StartExamButton({ examId, minutes }: { examId: string; minutes: number }) {
@@ -19,7 +19,7 @@ export function StartExamButton({ examId, minutes }: { examId: string; minutes: 
       onClick={() => {
         if (!confirm(t.exam.startConfirm(minutes))) return;
         start(async () => {
-          const res = await startMcqAction(examId);
+          const res = await startAttemptAction(examId);
           if (res?.error) toast.error(tm(res.error));
         });
       }}

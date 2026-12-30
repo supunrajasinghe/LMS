@@ -1,15 +1,18 @@
 import "server-only";
-import { Types } from "mongoose";
+import { Types, type QueryFilter } from "mongoose";
 import { getDb } from "@/lib/db/mongo";
 import { connectDb } from "@/lib/db/mongoose";
-import { Exam } from "@/models/Exam";
+import { Exam, type ExamDoc } from "@/models/Exam";
 import { Submission } from "@/models/Submission";
-import { isPdfKey } from "./constants";
+import { TO_MARK, isPdfKey, type ExamType } from "./constants";
+import { gradeSheet, readAnswers, type SheetAnswer, type SheetLine, type SheetQuestion, type SheetSection } from "./sheet";
+import { closeExpiredAttempts, linesOf, sectionsOf, writtenMarksOf } from "./attempts";
 
 export type MarkingRow = {
   id: string;
   examId: string;
   examTitle: string;
+  examType: ExamType;
   studentName: string;
   studentCode: string | null;
   pages: number;
@@ -29,14 +32,17 @@ async function studentsById(ids: Types.ObjectId[]) {
   return new Map(users.map((u) => [String(u._id), u]));
 }
 
-/** Essay submissions, oldest first when waiting (fair queue), newest first when marked. */
+/** Papers the teacher marks by hand, fully or in part. */
+const MARKED_BY_HAND: QueryFilter<ExamDoc> = { $or: [{ type: { $in: ["ESSAY", "SHEET"] } }, { type: "MCQ", "questions.kind": "WRITTEN" }] };
+
+/** Essays, answer sheets and MCQ papers with written questions, oldest first when waiting (fair queue), newest first when marked. */
 export async function listMarking(filter: { status: "SUBMITTED" | "GRADED"; examId?: string }): Promise<MarkingRow[]> {
   await connectDb();
-  const essayIds = (await Exam.find({ type: "ESSAY" }, { _id: 1, title: 1 }).lean());
-  const titles = new Map(essayIds.map((e) => [String(e._id), e.title]));
-  const q: Record<string, unknown> = { status: filter.status, examId: { $in: essayIds.map((e) => e._id) } };
-  if (filter.examId && /^[a-f0-9]{24}$/.test(filter.examId)) q.examId = new Types.ObjectId(filter.examId);
-  const subs = await Submission.find(q, { teacherFeedback: 0 })
+  await closeExpiredAttempts();
+  const exams = await Exam.find(MARKED_BY_HAND, { title: 1, type: 1 }).lean();
+  const examBy = new Map(exams.map((e) => [String(e._id), e]));
+  const examIds = filter.examId ? exams.filter((e) => String(e._id) === filter.examId) : exams;
+  const subs = await Submission.find({ ...(filter.status === "SUBMITTED" ? TO_MARK : { status: "GRADED" }), examId: { $in: examIds.map((e) => e._id) } }, { teacherFeedback: 0 })
     .sort(filter.status === "SUBMITTED" ? { submittedAt: 1 } : { gradedAt: -1 })
     .limit(200)
     .lean();
@@ -44,7 +50,8 @@ export async function listMarking(filter: { status: "SUBMITTED" | "GRADED"; exam
   return subs.map((s) => ({
     id: String(s._id),
     examId: String(s.examId),
-    examTitle: titles.get(String(s.examId)) ?? "Deleted exam",
+    examTitle: examBy.get(String(s.examId))?.title ?? "Deleted exam",
+    examType: (examBy.get(String(s.examId))?.type ?? "ESSAY") as ExamType,
     studentName: students.get(String(s.studentId))?.name ?? "Deleted student",
     studentCode: students.get(String(s.studentId))?.studentCode ?? null,
     pages: s.essayImageR2Keys?.length ?? 0,
@@ -56,9 +63,9 @@ export async function listMarking(filter: { status: "SUBMITTED" | "GRADED"; exam
   }));
 }
 
-export async function listEssayExams() {
+export async function listMarkedExams() {
   await connectDb();
-  const exams = await Exam.find({ type: "ESSAY" }, { title: 1 }).sort({ createdAt: -1 }).lean();
+  const exams = await Exam.find(MARKED_BY_HAND, { title: 1 }).sort({ createdAt: -1 }).lean();
   return exams.map((e) => ({ id: String(e._id), title: e.title }));
 }
 
@@ -69,6 +76,13 @@ export type MarkingDetail = MarkingRow & {
   nextId: string | null;
 };
 
+/** The oldest other paper waiting for marks. */
+async function nextToMark(current: Types.ObjectId): Promise<string | null> {
+  const exams = await Exam.find(MARKED_BY_HAND, { _id: 1 }).lean();
+  const next = await Submission.findOne({ ...TO_MARK, _id: { $ne: current }, examId: { $in: exams.map((e) => e._id) } }, { _id: 1 }).sort({ submittedAt: 1 }).lean();
+  return next ? String(next._id) : null;
+}
+
 export async function getMarking(id: string): Promise<MarkingDetail | null> {
   if (!/^[a-f0-9]{24}$/.test(id)) return null;
   await connectDb();
@@ -77,14 +91,11 @@ export async function getMarking(id: string): Promise<MarkingDetail | null> {
   const exam = await Exam.findById(s.examId, { title: 1, type: 1, totalMarks: 1 }).lean();
   if (!exam || exam.type !== "ESSAY") return null;
   const students = await studentsById([s.studentId]);
-  const next = await Submission.findOne(
-    { status: "SUBMITTED", _id: { $ne: s._id }, examId: { $in: (await Exam.find({ type: "ESSAY" }, { _id: 1 }).lean()).map((e) => e._id) } },
-    { _id: 1 },
-  ).sort({ submittedAt: 1 }).lean();
   return {
     id: String(s._id),
     examId: String(s.examId),
     examTitle: exam.title,
+    examType: "ESSAY",
     studentName: students.get(String(s.studentId))?.name ?? "Deleted student",
     studentCode: students.get(String(s.studentId))?.studentCode ?? null,
     pages: s.essayImageR2Keys?.length ?? 0,
@@ -96,6 +107,58 @@ export async function getMarking(id: string): Promise<MarkingDetail | null> {
     feedback: s.teacherFeedback ?? "",
     correctedKeys: s.correctedImageR2Keys ?? [],
     examTotal: exam.totalMarks ?? 100,
-    nextId: next ? String(next._id) : null,
+    nextId: await nextToMark(s._id),
+  };
+}
+
+export type AttemptMarking = {
+  id: string;
+  examId: string;
+  examTitle: string;
+  studentName: string;
+  studentCode: string | null;
+  examType: ExamType;
+  /** MCQ questions as the student saw them; empty for an answer sheet. */
+  questions: { text: string; hasImage: boolean }[];
+  final: boolean;
+  score: number;
+  totalMarks: number;
+  sheet: SheetQuestion[];
+  sections: SheetSection[];
+  answers: SheetAnswer[];
+  lines: SheetLine[];
+  feedback: string;
+  nextId: string | null;
+};
+
+/** One handed-in MCQ paper or answer sheet for the teacher; null when it isn't one. */
+export async function getAttemptMarking(id: string): Promise<AttemptMarking | null> {
+  if (!/^[a-f0-9]{24}$/.test(id)) return null;
+  await connectDb();
+  const s = await Submission.findById(id).lean();
+  if (!s || s.status === "IN_PROGRESS") return null;
+  const exam = await Exam.findById(s.examId).lean();
+  if (!exam || exam.type === "ESSAY") return null;
+  const sheet = linesOf(exam);
+  const answers = readAnswers(s);
+  const r = gradeSheet(sheet, answers, writtenMarksOf(s));
+  const student = (await studentsById([s.studentId])).get(String(s.studentId));
+  return {
+    id,
+    examId: String(exam._id),
+    examTitle: exam.title,
+    studentName: student?.name ?? "Deleted student",
+    studentCode: student?.studentCode ?? null,
+    examType: exam.type as ExamType,
+    questions: exam.type === "MCQ" ? exam.questions.map((q) => ({ text: q.questionText, hasImage: Boolean(q.questionImageR2Key) })) : [],
+    final: r.complete,
+    score: r.score,
+    totalMarks: r.totalMarks,
+    sheet,
+    sections: sectionsOf(exam),
+    answers,
+    lines: r.lines,
+    feedback: s.teacherFeedback ?? "",
+    nextId: await nextToMark(s._id),
   };
 }

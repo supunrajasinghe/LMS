@@ -1,6 +1,6 @@
 # 0001 — LMS master plan
 
-Status: Phases 1–8 built 2026-12-08 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
+Status: Phases 1–8 built 2026-12-08, Phase 9 (answer sheets) 2026-12-31 (PayHere verified locally with a simulated notify; sandbox and live payment still to do. FitSMS needs the owner's token and sender ID)
 Spec: [`CLAUDE.md`](../../CLAUDE.md) (the product specification; this plan does not repeat it)
 
 ## Goal
@@ -50,6 +50,12 @@ area (`/admin`). Built in four phases; each phase is verified before the next.
 | D-35 | Sinhala interface: a සිංහල / English switch for **students** (dashboard, sign-in, register, forgot password) stored in the `lms_lang` cookie (no URL prefix, English by default). Strings live in `src/lib/i18n/{en,si}.ts` with typed keys: server pages call `getT()`, client components `useT()`. The teacher area and owner-written content (batch titles, materials, settings) stay as written. Messages built in student-facing server actions are translated; deeper service errors stay English for now. The Sinhala text needs a native speaker's read before launch. | Most students read Sinhala first. A cookie keeps links and SEO simple: the public pages stay English. |
 | D-36 | End-to-end tests with Playwright (`npm run e2e`) against a second dev server on port 4510 (`NEXT_DIST_DIR=.next-e2e`, database `lms_e2e` on the dev replica set, storage under `.data/e2e-storage`), so they never touch dev data. The console SMS provider also records messages in an `sms_outbox` collection when `SMS_TEST_OUTBOX=1`, which the tests read for codes. That provider still refuses to run in production. | Click-through checks for the flows that matter (register, pay, approve, MCQ, essay, announcements), repeatable after any change. |
 | D-37 | Dark mode on every page. With no choice stored it follows the device (`prefers-color-scheme`); the sun/moon button in each header stores `lms_theme` = `light` or `dark` in localStorage. An inline script in `<head>` (`src/lib/theme.ts`) sets the `.dark` class on `<html>` before the first paint. There is no cookie and no next-themes dependency, so the root layout stays static-friendly. Colours come from the `.dark` variables in `globals.css`, plus `dark:` variants on the few hard-coded tones. | Many students study at night on phones, and the app looks right whichever theme the phone uses. |
+| D-38 | Third paper type **Answer sheet** (`SHEET`): the questions are handed out outside the app and students fill in only the answers. The teacher sets the number of questions (1–100) and, per question, the kind (**one answer**, **several answers**, **written**), 2–6 options (numbered 1, 2, 3… like printed A/L papers) and the marks. It lives in `Exam.sheet` and `Submission.sheetAnswers`, separate from MCQ `questions`. | Hall and Zoom papers get automatic marking without typing the questions in. MCQ and essay papers stay untouched. |
+| D-39 | An answer sheet has `opensAt` / `closesAt` (Colombo time). A student can start only in that window, and their clock is the shorter of the time limit and the closing time. Scores, the key and the review stay hidden until the paper closes (plus the 30 s grace). An attempt left open is handed in by the next student or teacher page that reads it. | Early finishers can't pass on the answers. No cron is needed. |
+| D-40 | "Several answers" scores full marks only for exactly the right set, no part marks. Written answers are marked by the teacher in Marking; a blank one is 0. A sheet is GRADED once the key is complete and every written answer has marks. `Submission.needsMarking` says whether the teacher has something to do, so a sheet that only waits for its key is not in the queue. | Simple rule students know from paper exams; the queue shows only real work. |
+| D-41 | The answer key can be entered or corrected at any time, also after students sat the paper: every sheet handed in is re-marked on save. The layout (number of questions, kinds, options, marks) is locked after the first attempt. This is the one exception to D-17. | The key is often ready only after the exam, and a wrong key must be fixable. |
+| D-42 | MCQ papers can mix **one answer**, **several answers** and **written** questions, each with its own marks and 2–6 options (the spec's 4–5 was too tight). Marking, saving and handing in are the same code as answer sheets (`src/lib/exams/attempts.ts`), with the rules of D-40. Choice questions still show at once with "marks so far" while written ones wait for the teacher. Opening and closing times are optional; with them D-39 applies. Old papers (no `kind`) read as one answer, 1 mark; old attempts keep `mcqAnswers`, new answers go to `sheetAnswers`. The layout and key stay locked after the first attempt (D-17). | The teacher asked for the same question kinds when the questions are shown in the app. One engine means one set of rules to keep right. |
+| D-43 | An answer sheet can have named **sections** (`sheetSections`: title + first question; question numbers run on through the paper) and a **writing space** per written question (short, medium, long; the box still grows). The builder can make every question written in one tap. A written answer can be 10,000 characters (was 2,000). Section names and spaces are only looks, so they stay editable after students start. The questions are sent outside the app (mail); the app never holds or shows them. | The teacher mails the questions and wants students to see only the sections and the spaces to write in. |
 
 ## Phase 1 — setup, auth, layouts
 
@@ -122,6 +128,15 @@ Not in Phase 5: PDF answer uploads, SMS OTP (Q-2, done in Phase 6), multi-month 
 - [x] 8.3 Sinhala student interface (D-35): dictionaries, `getT`/`useT`, switcher, student pages and auth forms. Month names come from a fixed table (phone browsers often lack Sinhala locale data). See `docs/i18n.md`.
 - [x] 8.4 End-to-end tests (D-36): Playwright config, isolated server, flows above. 11 tests, about 33 s; see `docs/testing.md`.
 - [x] 8.5 Dark mode (D-37): palette, head script, header toggles, e2e test.
+
+## Phase 9 — answer sheets
+
+- [x] 9.1 Model, pure marking rules, server rules (D-38 – D-41).
+- [x] 9.2 Teacher: sheet builder with answer key, opening and closing time.
+- [x] 9.3 Student: answer sheet with timer, results after closing, Sinhala.
+- [x] 9.4 Marking written answers.
+- [x] 9.5 The same question kinds, marks and optional times on MCQ papers (D-42).
+- [x] 9.6 Sections and writing spaces on answer sheets, for write-only papers (D-43).
 
 ## Open questions
 

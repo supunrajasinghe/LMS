@@ -1,4 +1,4 @@
-import { ClipboardList, PenLine } from "lucide-react";
+import { ClipboardList, ListChecks, PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExamRowActions } from "@/components/admin/exam-row-actions";
@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { listAdminExams } from "@/lib/exams/admin-queries";
-import { monthLabel } from "@/lib/months";
+import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
+import { dateTimeLabel, monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Exams" };
@@ -17,10 +18,11 @@ export default async function AdminExamsPage() {
   const exams = await listAdminExams();
   return (
     <>
-      <PageHeader title="Exams" description="Timed MCQ papers are marked automatically; essay papers come to Marking.">
-        <div className="flex gap-2">
+      <PageHeader title="Exams" description="Choice questions are marked automatically; written answers come to Marking.">
+        <div className="flex flex-wrap gap-2">
           <Button asChild><Link href="/admin/exams/new?type=MCQ"><PenLine /> New MCQ</Link></Button>
           <Button variant="outline" asChild><Link href="/admin/exams/new?type=ESSAY"><ClipboardList /> New essay paper</Link></Button>
+          <Button variant="outline" asChild><Link href="/admin/exams/new?type=SHEET"><ListChecks /> New answer sheet</Link></Button>
         </div>
       </PageHeader>
       {exams.length === 0 ? (
@@ -32,13 +34,18 @@ export default async function AdminExamsPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{e.title}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <Badge variant="secondary">{e.type === "MCQ" ? `MCQ · ${e.questionCount} Q · ${e.durationMinutes} min` : `Essay · ${e.totalMarks} marks`}</Badge>
+                  <Badge variant="secondary">{e.type === "ESSAY" ? `Essay · ${e.totalMarks} marks` : `${EXAM_TYPE_LABELS[e.type]} · ${e.questionCount} Q · ${e.durationMinutes} min`}</Badge>
                   {e.visibility === "PUBLIC" ? <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge> : <span>{e.batchTitle} · {e.month ? monthLabel(e.month, "short") : ""}</span>}
+                  {e.opensAt && e.closesAt && <span>· {dateTimeLabel(e.opensAt)} to {dateTimeLabel(e.closesAt)}</span>}
+                  {e.missingKey > 0 && <Link href={`/admin/exams/${e.id}`} className="font-medium text-destructive hover:underline">· answer key not complete</Link>}
                   {!e.isPublished && <span>· draft</span>}
                   <span>· {e.attempts} attempt{e.attempts === 1 ? "" : "s"}</span>
                   {e.averagePercent !== null && <span>· avg {e.averagePercent}%</span>}
                   {e.toMark > 0 && (
                     <Link href={`/admin/submissions?exam=${e.id}`} className="font-medium text-primary hover:underline">· {e.toMark} to mark</Link>
+                  )}
+                  {(e.type === "SHEET" || e.hasWritten) && e.averagePercent !== null && (
+                    <Link href={`/admin/submissions?status=GRADED&exam=${e.id}`} className="font-medium text-primary hover:underline">· results</Link>
                   )}
                 </div>
               </div>

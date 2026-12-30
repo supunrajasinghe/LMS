@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExamList } from "@/components/exams/exam-list";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireRole } from "@/lib/auth/session";
-import { listStudentExams } from "@/lib/exams/student-queries";
+import { isMissed, isToDo, listStudentExams } from "@/lib/exams/student-queries";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Exams" };
@@ -11,9 +11,10 @@ export default async function StudentExamsPage() {
   const user = await requireRole("STUDENT", "/dashboard/exams");
   const [exams, t] = await Promise.all([listStudentExams(user.id), getT()]);
   const e = t.exams;
-  const todo = exams.filter((x) => x.unlocked && (x.status === null || x.status === "IN_PROGRESS"));
+  const todo = exams.filter(isToDo);
   const waiting = exams.filter((x) => x.status === "SUBMITTED");
   const done = exams.filter((x) => x.status === "GRADED");
+  const missed = exams.filter(isMissed);
   const locked = exams.filter((x) => !x.unlocked);
   return (
     <>
@@ -33,6 +34,12 @@ export default async function StudentExamsPage() {
           <h2 className="mb-3 font-semibold">{e.results}</h2>
           <ExamList exams={done} empty={e.resultsEmpty} />
         </section>
+        {missed.length > 0 && (
+          <section>
+            <h2 className="mb-3 font-semibold text-muted-foreground">{e.closed}</h2>
+            <ExamList exams={missed} empty="" />
+          </section>
+        )}
         {locked.length > 0 && (
           <section>
             <h2 className="mb-3 font-semibold text-muted-foreground">{e.locked}</h2>

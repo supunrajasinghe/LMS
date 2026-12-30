@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { assertRole } from "@/lib/auth/session";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import { connectDb } from "@/lib/db/mongoose";
@@ -7,6 +8,7 @@ import { Submission } from "@/models/Submission";
 import { noticeText } from "@/lib/sms/notice-text";
 import { notifyStudent } from "@/lib/sms/notices";
 import { ExamError, gradeEssay } from "./service";
+import { markWritten } from "./attempts";
 
 export async function gradeEssayAction(input: {
   submissionId: string;
@@ -32,4 +34,30 @@ export async function gradeEssayAction(input: {
   revalidatePath("/admin", "layout");
   revalidatePath("/dashboard", "layout");
   return {};
+}
+
+const writtenSchema = z.object({
+  submissionId: z.string(),
+  marks: z.array(z.object({ questionIndex: z.number().int().min(0), marks: z.number().min(0) })).max(100),
+  feedback: z.string(),
+});
+
+/** Marks the written answers of an answer sheet (plan 0001 D-40). */
+export async function markWrittenAction(input: z.infer<typeof writtenSchema>): Promise<{ error?: string; final?: boolean }> {
+  const admin = await assertRole("ADMIN");
+  const parsed = writtenSchema.safeParse(input);
+  if (!parsed.success) return { error: "Bad request." };
+  let final: boolean;
+  try {
+    const r = await markWritten({ ...parsed.data, adminId: admin.id });
+    final = r.final;
+    // The SMS carries the score, so it waits until results are out (D-39).
+    if (r.firstGrade && r.released) notifyStudent("essayMarked", r.studentId, (site) => noticeText.essayMarked(site, r.examTitle, r.score, r.total));
+  } catch (error) {
+    if (error instanceof ExamError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath("/admin", "layout");
+  revalidatePath("/dashboard", "layout");
+  return { final };
 }

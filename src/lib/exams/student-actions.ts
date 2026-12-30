@@ -1,15 +1,18 @@
 "use server";
+import { MAX_WRITTEN_LENGTH } from "./sheet";
 import { isPdfKey } from "./constants";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { assertRole } from "@/lib/auth/session";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
-import { ExamError, findSubmission, saveMcqAnswer, startMcq, submitEssay, submitMcq } from "./service";
+import { saveAnswer, startAttempt, submitAttempt } from "./attempts";
+import { ExamError, findSubmission, submitEssay } from "./service";
 
-export async function startMcqAction(examId: string): Promise<{ error?: string }> {
+export async function startAttemptAction(examId: string): Promise<{ error?: string }> {
   const user = await assertRole("STUDENT");
   try {
-    await startMcq(user, examId);
+    await startAttempt(user, examId);
   } catch (error) {
     if (error instanceof ExamError) return { error: error.message };
     throw error;
@@ -17,10 +20,14 @@ export async function startMcqAction(examId: string): Promise<{ error?: string }
   redirect(`/dashboard/exams/${examId}`);
 }
 
-export async function saveAnswerAction(examId: string, questionIndex: number, optionIndex: number): Promise<{ error?: string; expired?: boolean }> {
+const answerSchema = z.object({ selected: z.array(z.number().int()).max(6), text: z.string().max(MAX_WRITTEN_LENGTH) });
+
+export async function saveAnswerAction(examId: string, questionIndex: number, answer: { selected: number[]; text: string }): Promise<{ error?: string; expired?: boolean }> {
   const user = await assertRole("STUDENT");
+  const parsed = answerSchema.safeParse(answer);
+  if (!parsed.success || !Number.isInteger(questionIndex)) return { error: "Bad answer." };
   try {
-    await saveMcqAnswer(user, examId, questionIndex, optionIndex);
+    await saveAnswer(user, examId, questionIndex, parsed.data);
     return {};
   } catch (error) {
     if (error instanceof ExamError) return { error: error.message, expired: error.message.startsWith("Time is up") };
@@ -28,15 +35,16 @@ export async function saveAnswerAction(examId: string, questionIndex: number, op
   }
 }
 
-export async function submitMcqAction(examId: string): Promise<{ error?: string }> {
+export async function submitAttemptAction(examId: string): Promise<{ error?: string }> {
   const user = await assertRole("STUDENT");
   try {
-    await submitMcq(user, examId);
+    await submitAttempt(user, examId);
   } catch (error) {
     if (error instanceof ExamError) return { error: error.message };
     throw error;
   }
   revalidatePath("/dashboard", "layout");
+  revalidatePath("/admin", "layout");
   redirect(`/dashboard/exams/${examId}`);
 }
 

@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/payments/status-badge";
 import { PageHeader, StatCard } from "@/components/shell/page-header";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import { requireRole } from "@/lib/auth/session";
+import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
 import { formatLkr, monthLabel } from "@/lib/months";
 import { getStudentProfile, type ProfileCard } from "@/lib/students/profile";
 import { METHOD_LABELS } from "@/models/Payment";
@@ -102,7 +103,7 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
                 <li key={r.submissionId} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{r.examTitle}</p>
-                    <p className="text-xs text-muted-foreground">{r.type === "MCQ" ? "MCQ" : "Essay"} · {dateFmt.format(r.at)}</p>
+                    <p className="text-xs text-muted-foreground">{EXAM_TYPE_LABELS[r.type]} · {dateFmt.format(r.at)}</p>
                   </div>
                   {r.status === "GRADED" && r.totalMarks ? (
                     <span className="tabular-nums font-medium">

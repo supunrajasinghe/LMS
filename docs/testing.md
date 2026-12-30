@@ -26,6 +26,9 @@ matter (plan 0001, D-36):
 | `03-exams.spec.ts` | Timed MCQ with instant marks; essay photo upload marked by the teacher |
 | `04-announcements.spec.ts` | Teacher posts to the batch; the student sees it in English and Sinhala |
 | `05-theme.spec.ts` | Dark follows the device; the sun/moon choice beats it and survives reloads |
+| `06-answer-sheet.spec.ts` | Teacher lays out an answer sheet; the student fills it in; key, written marks, results after closing, corrected key, early/late start |
+| `07-mixed-mcq.spec.ts` | MCQ paper with one, several and written answers; marks so far, then final; papers and attempts in the old format; closing time |
+| `08-written-sheet.spec.ts` | Write-only answer sheet: sections, writing spaces, a long answer, section names in marking and results |
 
 ### What it runs against
 

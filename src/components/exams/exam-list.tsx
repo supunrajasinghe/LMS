@@ -1,17 +1,19 @@
-import { CheckCircle2, ChevronRight, ClipboardList, Clock, Lock, PenLine } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardList, Clock, ListChecks, Lock, PenLine } from "lucide-react";
 import Link from "next/link";
 import type { StudentExamRow } from "@/lib/exams/student-queries";
-import type { Dict } from "@/lib/i18n";
+import type { Dict, Lang } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
-import { monthLabel } from "@/lib/months";
+import { dateTimeLabel, monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
-function statusText(e: StudentExamRow, t: Dict) {
+function statusText(e: StudentExamRow, t: Dict, lang: Lang) {
   if (!e.unlocked) return t.exams.statusLocked;
   if (e.status === "GRADED") return `${e.score}/${e.totalMarks} · ${e.percent}%`;
   if (e.status === "SUBMITTED") return t.exams.statusSent;
   if (e.status === "IN_PROGRESS") return t.exams.statusInProgress;
-  return e.type === "MCQ" ? t.exams.statusTimed(e.durationMinutes) : t.exams.statusEssay(e.totalMarks);
+  if (e.phase === "CLOSED") return t.exams.statusClosed;
+  if (e.phase === "BEFORE") return t.exams.statusOpens(dateTimeLabel(e.opensAt!, lang));
+  return e.type === "ESSAY" ? t.exams.statusEssay(e.totalMarks) : t.exams.statusTimed(e.durationMinutes);
 }
 
 export async function ExamList({ exams, empty }: { exams: StudentExamRow[]; empty: string }) {
@@ -22,7 +24,7 @@ export async function ExamList({ exams, empty }: { exams: StudentExamRow[]; empt
   return (
     <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
       {exams.map((e) => {
-        const Icon = !e.unlocked ? Lock : e.status === "GRADED" ? CheckCircle2 : e.status === "SUBMITTED" ? Clock : e.type === "MCQ" ? PenLine : ClipboardList;
+        const Icon = !e.unlocked ? Lock : e.status === "GRADED" ? CheckCircle2 : e.status === "SUBMITTED" ? Clock : e.type === "ESSAY" ? ClipboardList : e.type === "SHEET" ? ListChecks : PenLine;
         return (
           <li key={e.id}>
             <Link href={`/dashboard/exams/${e.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-muted/40">
@@ -32,7 +34,7 @@ export async function ExamList({ exams, empty }: { exams: StudentExamRow[]; empt
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{e.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {e.type === "MCQ" ? t.common.mcq : t.common.essay} · {e.visibility === "PUBLIC" ? t.common.free : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short", lang) : ""}`} · {statusText(e, t)}
+                  {e.type === "MCQ" ? t.common.mcq : e.type === "SHEET" ? t.common.sheet : t.common.essay} · {e.visibility === "PUBLIC" ? t.common.free : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short", lang) : ""}`} · {statusText(e, t, lang)}
                 </p>
               </div>
               <ChevronRight className="size-4 text-muted-foreground" />

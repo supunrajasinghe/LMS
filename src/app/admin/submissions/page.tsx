@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireRole } from "@/lib/auth/session";
+import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
 import { percent } from "@/lib/exams/grading";
-import { listEssayExams, listMarking } from "@/lib/exams/marking";
+import { listMarkedExams, listMarking } from "@/lib/exams/marking";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Marking" };
@@ -15,11 +16,11 @@ export default async function MarkingPage({ searchParams }: PageProps<"/admin/su
   const sp = await searchParams;
   const status = sp.status === "GRADED" ? "GRADED" : "SUBMITTED";
   const examId = typeof sp.exam === "string" ? sp.exam : undefined;
-  const [rows, exams] = await Promise.all([listMarking({ status, examId }), listEssayExams()]);
+  const [rows, exams] = await Promise.all([listMarking({ status, examId }), listMarkedExams()]);
   const href = (s: string, e?: string) => `/admin/submissions?status=${s}${e ? `&exam=${e}` : ""}`;
   return (
     <>
-      <PageHeader title="Marking" description="Essay and structured answers, oldest first." />
+      <PageHeader title="Marking" description="Essay, structured and written answers, oldest first." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(["SUBMITTED", "GRADED"] as const).map((s) => (
           <Link key={s} href={href(s, examId)} className={cn("rounded-full border px-3.5 py-1.5 text-sm", status === s ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground")}>
@@ -44,7 +45,7 @@ export default async function MarkingPage({ searchParams }: PageProps<"/admin/su
               <Link href={`/admin/submissions/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.studentName} <span className="font-mono text-xs text-muted-foreground">{r.studentCode}</span></p>
-                  <p className="truncate text-sm text-muted-foreground">{r.examTitle} · {r.pdf ? "PDF" : `${r.pages} page${r.pages === 1 ? "" : "s"}`}{r.submittedAt ? ` · ${dateFmt.format(r.submittedAt)}` : ""}</p>
+                  <p className="truncate text-sm text-muted-foreground">{r.examTitle} · {r.examType !== "ESSAY" ? EXAM_TYPE_LABELS[r.examType] : r.pdf ? "PDF" : `${r.pages} page${r.pages === 1 ? "" : "s"}`}{r.submittedAt ? ` · ${dateFmt.format(r.submittedAt)}` : ""}</p>
                 </div>
                 {r.status === "GRADED" ? (
                   <span className="text-sm font-semibold tabular-nums">{r.score}/{r.totalMarks} · {percent(r.score, r.totalMarks)}%</span>

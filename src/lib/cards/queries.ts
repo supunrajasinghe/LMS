@@ -6,6 +6,7 @@ import { addMonths, monthRange } from "@/lib/months";
 import { Batch } from "@/models/Batch";
 import { Payment, type PaymentMethod, type PaymentStatus } from "@/models/Payment";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
+import { TO_MARK } from "@/lib/exams/constants";
 import { Submission } from "@/models/Submission";
 
 export type PaymentRow = {
@@ -166,7 +167,7 @@ export async function adminPaymentStats(month: string) {
       { $match: { status: "COMPLETED", refundedAt: null, verifiedAt: { $gte: start, $lt: end } } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
-    Submission.countDocuments({ status: "SUBMITTED" }),
+    Submission.countDocuments(TO_MARK),
   ]);
   return { activeCards, pendingSlips: pendingSlips[0]?.n ?? 0, revenue: revenue[0]?.total ?? 0, toMark };
 }

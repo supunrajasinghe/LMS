@@ -8,6 +8,8 @@ import { Payment, type PaymentMethod } from "@/models/Payment";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
 import { Submission } from "@/models/Submission";
 import { listStudentPayments, type PaymentRow } from "@/lib/cards/queries";
+import type { ExamType } from "@/lib/exams/constants";
+import { closeExpiredAttempts } from "@/lib/exams/attempts";
 import type { StudentRow } from "./queries";
 
 export type ProfileCard = {
@@ -26,7 +28,7 @@ export type ProfileResult = {
   submissionId: string;
   examId: string;
   examTitle: string;
-  type: "MCQ" | "ESSAY";
+  type: ExamType;
   status: "IN_PROGRESS" | "SUBMITTED" | "GRADED";
   score: number | null;
   totalMarks: number | null;
@@ -48,6 +50,7 @@ export async function getStudentProfile(id: string): Promise<StudentProfile | nu
   const u = await getDb().collection("auth_user").findOne({ _id, role: "STUDENT" });
   if (!u) return null;
   await connectDb();
+  await closeExpiredAttempts({ studentId: _id });
 
   const [cards, payments, subs, batches] = await Promise.all([
     StudentCard.find({ studentId: _id }).sort({ month: -1 }).lean(),
@@ -99,7 +102,7 @@ export async function getStudentProfile(id: string): Promise<StudentProfile | nu
         submissionId: String(s._id),
         examId: String(s.examId),
         examTitle: e?.title ?? "Deleted exam",
-        type: (e?.type ?? "MCQ") as "MCQ" | "ESSAY",
+        type: (e?.type ?? "MCQ") as ExamType,
         status: s.status as ProfileResult["status"],
         score: s.score ?? null,
         totalMarks: s.totalMarks ?? null,

@@ -1,19 +1,17 @@
-import { ArrowLeft, CheckCircle2, Clock, Download, FileText, Lock, XCircle } from "lucide-react";
+import { ArrowLeft, Clock, Download, FileText, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AttemptExam } from "@/components/exams/attempt-exam";
 import { EssayUploader } from "@/components/exams/essay-uploader";
-import { McqPlayer } from "@/components/exams/mcq-player";
-import { StartExamButton } from "@/components/exams/start-button";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
-import { isPdfKey, OPTION_LETTERS } from "@/lib/exams/constants";
+import { isPdfKey } from "@/lib/exams/constants";
 import { percent } from "@/lib/exams/grading";
-import { canAccessExam, finalizeIfExpired, findSubmission, loadExam } from "@/lib/exams/service";
+import { canAccessExam, findSubmission, loadExam } from "@/lib/exams/service";
 import { getLang, getT } from "@/lib/i18n/server";
 import { monthLabel, payableMonths } from "@/lib/months";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Exam" };
 
@@ -47,92 +45,9 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
     );
   }
 
-  let sub = await findSubmission(id, user.id);
+  if (exam.type !== "ESSAY") return <AttemptExam exam={exam} studentId={user.id} subtitle={subtitle} back={back} />;
 
-  /* ---------- MCQ ---------- */
-  if (exam.type === "MCQ") {
-    if (sub) sub = await finalizeIfExpired(sub, exam);
-
-    if (!sub) {
-      return (
-        <>
-          <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
-          <div className="max-w-xl rounded-2xl border bg-card p-6">
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div><dt className="text-muted-foreground">{x.questions}</dt><dd className="text-2xl font-semibold">{exam.questions.length}</dd></div>
-              <div><dt className="text-muted-foreground">{x.time}</dt><dd className="text-2xl font-semibold">{x.minutes(exam.durationMinutes)}</dd></div>
-            </dl>
-            {exam.instructions && <p className="mt-5 whitespace-pre-wrap text-sm">{exam.instructions}</p>}
-            <ul className="mt-5 space-y-1.5 text-sm text-muted-foreground">
-              {x.rules.map((r) => <li key={r}>• {r}</li>)}
-            </ul>
-            <div className="mt-6"><StartExamButton examId={id} minutes={exam.durationMinutes} /></div>
-          </div>
-        </>
-      );
-    }
-
-    if (sub.status === "IN_PROGRESS") {
-      const answers = Object.fromEntries((sub.mcqAnswers ?? []).map((a) => [a.questionIndex, a.selectedOptionIndex]));
-      return (
-        <McqPlayer
-          examId={id}
-          title={exam.title}
-          questions={exam.questions.map((q) => ({ questionText: q.questionText, hasImage: Boolean(q.questionImageR2Key), options: [...q.options] }))}
-          initialAnswers={answers}
-          deadline={sub.deadlineAt!.toISOString()}
-          serverNow={new Date().toISOString()}
-        />
-      );
-    }
-
-    // Graded: score + review with the right answers and explanations.
-    const chosen = new Map((sub.mcqAnswers ?? []).map((a) => [a.questionIndex, a.selectedOptionIndex]));
-    const pct = percent(sub.score, sub.totalMarks) ?? 0;
-    return (
-      <>
-        <PageHeader title={exam.title} description={subtitle}>{back}</PageHeader>
-        <section className="mb-6 flex flex-col items-center gap-2 rounded-2xl bg-primary p-6 text-center text-primary-foreground sm:flex-row sm:justify-between sm:text-left">
-          <div>
-            <p className="text-sm text-primary-foreground/75">{x.yourScore}</p>
-            <p className="text-4xl font-semibold tabular-nums">{sub.score}<span className="text-2xl text-primary-foreground/70">/{sub.totalMarks}</span></p>
-          </div>
-          <p className="text-5xl font-semibold tabular-nums">{pct}%</p>
-        </section>
-        <h2 className="mb-3 font-semibold">{x.review}</h2>
-        <ol className="space-y-4">
-          {exam.questions.map((q, i) => {
-            const pick = chosen.get(i);
-            const right = pick === q.correctOptionIndex;
-            return (
-              <li key={i} className="rounded-2xl border bg-card p-4 sm:p-5">
-                <div className="flex items-start gap-2">
-                  {right ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />}
-                  <p className="whitespace-pre-wrap"><span className="font-semibold">{i + 1}.</span> {q.questionText}</p>
-                </div>
-                {q.questionImageR2Key && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/files/exam/${id}?q=${i}`} alt="" className="mt-3 max-h-64 rounded-lg border object-contain" />
-                )}
-                <ul className="mt-3 space-y-1.5">
-                  {q.options.map((opt, oi) => (
-                    <li key={oi} className={cn("flex gap-2 rounded-lg px-3 py-2 text-sm", oi === q.correctOptionIndex ? "bg-success/10 font-medium text-success" : oi === pick ? "bg-destructive/10 text-destructive" : "text-muted-foreground")}>
-                      <span className="font-semibold">{OPTION_LETTERS[oi]}.</span> {opt}
-                      {oi === pick && <span className="ml-auto text-xs">{x.yourAnswer}</span>}
-                    </li>
-                  ))}
-                </ul>
-                {pick === undefined && <p className="mt-2 text-xs text-muted-foreground">{x.notAnswered}</p>}
-                {q.explanation && <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm"><span className="font-medium">{x.explanation}</span>{q.explanation}</p>}
-              </li>
-            );
-          })}
-        </ol>
-      </>
-    );
-  }
-
-  /* ---------- essay ---------- */
+  const sub = await findSubmission(id, user.id);
   const graded = sub?.status === "GRADED";
   return (
     <>

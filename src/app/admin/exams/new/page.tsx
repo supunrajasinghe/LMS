@@ -4,18 +4,26 @@ import { ExamForm } from "@/components/admin/exam-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireRole } from "@/lib/auth/session";
 import { listBatches } from "@/lib/batches/queries";
+import { EXAM_TYPES, type ExamType } from "@/lib/exams/constants";
 import { addMonths, currentMonth } from "@/lib/months";
+
+const HEADINGS: Record<ExamType, { title: string; description: string }> = {
+  MCQ: { title: "New MCQ exam", description: "Questions with one answer, several answers or a short written answer. Choice questions are marked at once." },
+  ESSAY: { title: "New essay paper", description: "Students download the paper and upload photos of their answers." },
+  SHEET: { title: "New answer sheet", description: "You mail or hand out the questions yourself. Students see only the sections and the spaces for their answers." },
+};
 
 export const metadata: Metadata = { title: "New exam" };
 
 export default async function NewExamPage({ searchParams }: PageProps<"/admin/exams/new">) {
   await requireRole("ADMIN", "/admin/exams/new");
-  const type = (await searchParams).type === "ESSAY" ? "ESSAY" : "MCQ";
+  const wanted = (await searchParams).type;
+  const type = EXAM_TYPES.find((t) => t === wanted) ?? "MCQ";
   const batches = await listBatches({ activeOnly: true });
   const now = currentMonth();
   return (
     <>
-      <PageHeader title={type === "MCQ" ? "New MCQ exam" : "New essay paper"} description={type === "MCQ" ? "4–5 options per question, marked the moment the student submits." : "Students download the paper and upload photos of their answers."}>
+      <PageHeader {...HEADINGS[type]}>
         <Link href="/admin/exams" className="text-sm text-muted-foreground hover:text-foreground">← All exams</Link>
       </PageHeader>
       <div className="max-w-3xl">

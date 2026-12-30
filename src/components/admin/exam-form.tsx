@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, CheckCircle2, ImagePlus, Loader2, Plus, Trash2, X }
 import { useActionState, useState } from "react";
 import { Field } from "@/components/auth/field";
 import { FormAlert } from "@/components/auth/form-alert";
+import { KindPicker } from "@/components/admin/kind-picker";
+import { SheetBuilder } from "@/components/admin/sheet-builder";
 import { FileUpload } from "@/components/uploads/file-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { saveExamAction } from "@/lib/exams/admin-actions";
 import type { EditableExam } from "@/lib/exams/admin-queries";
 import { MAX_OPTIONS, MIN_OPTIONS, OPTION_LETTERS, type ExamType } from "@/lib/exams/constants";
+import { sheetTotal, type SheetKind } from "@/lib/exams/sheet";
 import type { ActionState } from "@/lib/forms/state";
 import { monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
@@ -23,11 +26,19 @@ type Q = {
   /** Index in the saved exam, for previewing a saved picture. */
   savedIndex: number | null;
   options: string[];
-  correctOptionIndex: number;
+  kind: SheetKind;
+  correct: number[];
+  /** Text while typing. */
+  marks: string;
   explanation: string;
 };
 
 let seq = 0;
+const PLACEHOLDERS: Record<ExamType, { title: string; instructions: string; minutes: string }> = {
+  MCQ: { title: "Unit 3 — MCQ paper", instructions: "Choose the best answer.", minutes: "60" },
+  ESSAY: { title: "December structured paper", instructions: "Answer any four questions. Write your student code on every page.", minutes: "180" },
+  SHEET: { title: "Term test 1 — Paper I", instructions: "Use the printed question paper. Fill in your answers here.", minutes: "60" },
+};
 const uid = () => `q${++seq}`;
 const blankQuestion = (): Q => ({
   uid: uid(),
@@ -35,7 +46,9 @@ const blankQuestion = (): Q => ({
   questionImageR2Key: null,
   savedIndex: null,
   options: ["", "", "", "", ""],
-  correctOptionIndex: -1,
+  kind: "SINGLE",
+  correct: [],
+  marks: "1",
   explanation: "",
 });
 
@@ -55,7 +68,7 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
   const [visibility, setVisibility] = useState(v.visibility || exam?.visibility || "PAID");
   const [questions, setQuestions] = useState<Q[]>(() =>
     exam?.questions.length
-      ? exam.questions.map((q, i) => ({ ...q, uid: uid(), savedIndex: i }))
+      ? exam.questions.map((q, i) => ({ ...q, marks: String(q.marks), uid: uid(), savedIndex: i }))
       : type === "MCQ"
         ? [blankQuestion()]
         : [],
@@ -74,12 +87,25 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
       return next;
     });
 
+  const changeKind = (i: number, kind: SheetKind) => {
+    const q = questions[i];
+    // A question saved as written has no options to go back to.
+    update(i, { kind, options: q.options.length ? q.options : blankQuestion().options, correct: kind === "SINGLE" ? q.correct.slice(0, 1) : q.correct });
+  };
+  const toggleCorrect = (i: number, option: number) => {
+    const { kind, correct } = questions[i];
+    if (kind === "SINGLE") return update(i, { correct: [option] });
+    update(i, { correct: correct.includes(option) ? correct.filter((c) => c !== option) : [...correct, option] });
+  };
+
   const payload = JSON.stringify(
     questions.map((q) => ({
       questionText: q.questionText,
       questionImageR2Key: q.questionImageR2Key,
-      options: q.options,
-      correctOptionIndex: q.correctOptionIndex,
+      kind: q.kind,
+      options: q.kind === "WRITTEN" ? [] : q.options,
+      correct: q.kind === "WRITTEN" ? [] : q.correct,
+      marks: Number(q.marks),
       explanation: q.explanation,
     })),
   );
@@ -92,11 +118,11 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
       <input type="hidden" name="type" value={type} />
 
       <section className="space-y-4 rounded-2xl border bg-card p-5">
-        <Field id="title" label="Title" error={err.title}>
-          <Input id="title" name="title" defaultValue={val("title")} placeholder={type === "MCQ" ? "Unit 3 — MCQ paper" : "December structured paper"} className="h-11 bg-card" aria-invalid={Boolean(err.title)} />
+        <Field id="title" label={type === "SHEET" ? "Paper name" : "Title"} error={err.title}>
+          <Input id="title" name="title" defaultValue={val("title")} placeholder={PLACEHOLDERS[type].title} className="h-11 bg-card" aria-invalid={Boolean(err.title)} />
         </Field>
         <Field id="instructions" label="Instructions (optional)">
-          <Textarea id="instructions" name="instructions" defaultValue={val("instructions")} rows={2} className="bg-card" placeholder={type === "MCQ" ? "Choose the best answer." : "Answer any four questions. Write your student code on every page."} />
+          <Textarea id="instructions" name="instructions" defaultValue={val("instructions")} rows={2} className="bg-card" placeholder={PLACEHOLDERS[type].instructions} />
         </Field>
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
           {(["PAID", "PUBLIC"] as const).map((vis) => (
@@ -122,8 +148,8 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="durationMinutes" label={type === "MCQ" ? "Time limit (minutes)" : "Suggested time (minutes)"} error={err.durationMinutes}>
-            <Input id="durationMinutes" name="durationMinutes" inputMode="numeric" defaultValue={val("durationMinutes", type === "MCQ" ? "60" : "180")} className="h-11 bg-card" />
+          <Field id="durationMinutes" label={type === "ESSAY" ? "Suggested time (minutes)" : "Time limit (minutes)"} error={err.durationMinutes}>
+            <Input id="durationMinutes" name="durationMinutes" inputMode="numeric" defaultValue={val("durationMinutes", PLACEHOLDERS[type].minutes)} className="h-11 bg-card" />
           </Field>
           {type === "ESSAY" && (
             <Field id="totalMarks" label="Total marks" error={err.totalMarks}>
@@ -131,6 +157,17 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
             </Field>
           )}
         </div>
+        {type !== "ESSAY" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="opensAt" label={type === "SHEET" ? "Opens" : "Opens (optional)"} error={err.opensAt}>
+              <Input id="opensAt" name="opensAt" type="datetime-local" defaultValue={val("opensAt")} className="h-11 bg-card" aria-invalid={Boolean(err.opensAt)} />
+            </Field>
+            <Field id="closesAt" label={type === "SHEET" ? "Closes" : "Closes (optional)"} error={err.closesAt}>
+              <Input id="closesAt" name="closesAt" type="datetime-local" defaultValue={val("closesAt")} className="h-11 bg-card" aria-invalid={Boolean(err.closesAt)} />
+            </Field>
+            <p className="text-xs text-muted-foreground sm:col-span-2">Sri Lanka time. Students can start only between these times, and see their marks and the right answers after it closes.{type === "MCQ" && " Leave both empty to let students start any time and see their marks at once."}</p>
+          </div>
+        )}
         {type === "ESSAY" && (
           <Field id="paperKey" label="Question paper" error={err.paperKey}>
             {paper ? (
@@ -155,7 +192,7 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
       {type === "MCQ" && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Questions ({questions.length})</h2>
+            <h2 className="font-semibold">Questions ({questions.length}) <span className="font-normal text-muted-foreground">· {sheetTotal(questions.map((q) => ({ marks: Number(q.marks) || 0 })))} marks</span></h2>
             {locked && <p className="text-sm text-muted-foreground">{exam!.attempts} attempt(s) — questions are locked.</p>}
           </div>
           {err.questions && <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{err.questions}</p>}
@@ -189,30 +226,40 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
                 )}
               </div>
 
-              <div className="mt-4 space-y-2">
-                {q.options.map((opt, oi) => (
-                  <div key={oi} className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => update(i, { correctOptionIndex: oi })}
-                      className={cn("grid size-9 shrink-0 place-items-center rounded-full border text-sm font-semibold transition", q.correctOptionIndex === oi ? "border-success bg-success text-success-foreground" : "hover:border-success/60")}
-                      aria-label={`Mark option ${OPTION_LETTERS[oi]} correct`}
-                      aria-pressed={q.correctOptionIndex === oi}
-                    >
-                      {OPTION_LETTERS[oi]}
-                    </button>
-                    <Input value={opt} onChange={(e) => update(i, { options: q.options.map((o, k) => (k === oi ? e.target.value : o)) })} placeholder={`Option ${OPTION_LETTERS[oi]}`} className="h-10 bg-card" aria-label={`Question ${i + 1} option ${OPTION_LETTERS[oi]}`} />
-                    {q.options.length > MIN_OPTIONS && oi === q.options.length - 1 && (
-                      <Button type="button" variant="ghost" size="icon-sm" onClick={() => update(i, { options: q.options.slice(0, -1), correctOptionIndex: q.correctOptionIndex === oi ? -1 : q.correctOptionIndex })} aria-label="Remove option"><X /></Button>
-                    )}
-                  </div>
-                ))}
-                {q.options.length < MAX_OPTIONS && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => update(i, { options: [...q.options, ""] })}><Plus /> Option {OPTION_LETTERS[q.options.length]}</Button>
-                )}
-                <p className="text-xs text-muted-foreground">Tap a letter to mark the correct answer.</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <KindPicker label={`Question ${i + 1} kind`} value={q.kind} onChange={(kind) => changeKind(i, kind)} />
+                <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Input inputMode="decimal" value={q.marks} onChange={(e) => update(i, { marks: e.target.value })} className="h-9 w-16 bg-card text-center" aria-label={`Question ${i + 1} marks`} /> marks
+                </label>
               </div>
-              <Textarea value={q.explanation} onChange={(e) => update(i, { explanation: e.target.value })} rows={2} placeholder="Explanation shown after the exam (optional)" className="mt-3 bg-card" aria-label={`Question ${i + 1} explanation`} />
+              {q.kind === "WRITTEN" ? (
+                <p className="mt-3 text-sm text-muted-foreground">Students write a short answer. You mark it in Marking.</p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {q.options.map((opt, oi) => (
+                    <div key={oi} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleCorrect(i, oi)}
+                        className={cn("grid size-9 shrink-0 place-items-center border text-sm font-semibold transition", q.kind === "MULTI" ? "rounded-lg" : "rounded-full", q.correct.includes(oi) ? "border-success bg-success text-success-foreground" : "hover:border-success/60")}
+                        aria-label={`Question ${i + 1}: mark option ${OPTION_LETTERS[oi]} correct`}
+                        aria-pressed={q.correct.includes(oi)}
+                      >
+                        {OPTION_LETTERS[oi]}
+                      </button>
+                      <Input value={opt} onChange={(e) => update(i, { options: q.options.map((o, k) => (k === oi ? e.target.value : o)) })} placeholder={`Option ${OPTION_LETTERS[oi]}`} className="h-10 bg-card" aria-label={`Question ${i + 1} option ${OPTION_LETTERS[oi]}`} />
+                      {q.options.length > MIN_OPTIONS && oi === q.options.length - 1 && (
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => update(i, { options: q.options.slice(0, -1), correct: q.correct.filter((c) => c !== oi) })} aria-label={`Question ${i + 1}: remove last option`}><X /></Button>
+                      )}
+                    </div>
+                  ))}
+                  {q.options.length < MAX_OPTIONS && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => update(i, { options: [...q.options, ""] })}><Plus /> Option {OPTION_LETTERS[q.options.length]}</Button>
+                  )}
+                  <p className="text-xs text-muted-foreground">{q.kind === "MULTI" ? "Tap every right letter. Students get the marks only when they choose exactly these." : "Tap a letter to mark the correct answer."}</p>
+                </div>
+              )}
+              <Textarea value={q.explanation} onChange={(e) => update(i, { explanation: e.target.value })} rows={2} placeholder={q.kind === "WRITTEN" ? "Model answer, shown with the results (optional)" : "Explanation shown after the exam (optional)"} className="mt-3 bg-card" aria-label={`Question ${i + 1} ${q.kind === "WRITTEN" ? "model answer" : "explanation"}`} />
             </fieldset>
           ))}
           {!locked && (
@@ -221,9 +268,11 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
         </section>
       )}
 
+      {type === "SHEET" && <SheetBuilder initial={exam?.sheet ?? []} initialSections={exam?.sections ?? []} locked={locked} error={err.sheet} sectionsError={err.sections} />}
+
       <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
         <Button type="submit" disabled={pending} className="h-11">
-          {pending && <Loader2 className="animate-spin" />} {exam ? "Save changes" : "Create exam"}
+          {pending && <Loader2 className="animate-spin" />} {exam ? "Save changes" : type === "SHEET" ? "Create answer sheet" : "Create exam"}
         </Button>
       </div>
     </form>
