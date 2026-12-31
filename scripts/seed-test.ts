@@ -212,10 +212,10 @@ async function main() {
     sheetSections: [{ title: "Part I", start: 0 }, { title: "Part II — choose all", start: 20 }, { title: "Part III — written", start: 23 }],
   });
 
-  type Paper = Record<string, unknown> & { _id: Types.ObjectId; type: "MCQ" | "SHEET" | "ESSAY"; title: string; batchId?: Types.ObjectId; month?: string; closesAt?: Date };
+  type Paper = Record<string, unknown> & { _id: Types.ObjectId; type: "MCQ" | "SHEET" | "ESSAY"; title: string; batchId?: Types.ObjectId; batchIds?: Types.ObjectId[]; studentIds?: Types.ObjectId[]; month?: string; closesAt?: Date };
   const paper = (title: string, type: Paper["type"], where: { batch: typeof theory; n: number } | null, age: number, rest: Record<string, unknown>): Paper => ({
     _id: id(`exam ${title}`), title, type, instructions: "", durationMinutes: 30, questions: [], sheet: [], sheetSections: [], isPublished: true,
-    ...(where ? { visibility: "PAID", batchId: where.batch._id, month: m(where.n) } : { visibility: "PUBLIC" }),
+    ...(where ? { visibility: "PAID", batchId: where.batch._id, batchIds: [where.batch._id], month: m(where.n) } : { visibility: "PUBLIC" }),
     createdAt: at(-age), updatedAt: at(-age), ...rest,
   });
   const T = (n: number) => ({ batch: theory, n });
@@ -237,6 +237,8 @@ async function main() {
     paper("Revision paper 04", "MCQ", { batch: revision, n: 0 }, 6, { questions: questions([...CONSTITUTIONS.slice(0, 8), ...THINKERS]), durationMinutes: 30 }),
     paper("Unit 1 — political thinkers", "MCQ", { batch: first, n: 0 }, 8, { questions: questions(THINKERS), durationMinutes: 15 }),
     paper("Essay: what is a state?", "ESSAY", { batch: first, n: -1 }, 28, essay),
+    paper("Model paper for Theory and Revision", "MCQ", T(0), 1, { batchIds: [theory._id, revision._id], questions: questions(CONSTITUTIONS), durationMinutes: 25 }),
+    paper("Extra practice — chosen students", "MCQ", null, 1, { visibility: "STUDENTS", studentIds: [demo, ...others.slice(0, 5)].map((s) => s._id), questions: questions(THINKERS), durationMinutes: 15 }),
   ];
   const linesFor = (p: Paper) => (p.type === "MCQ" ? (p.questions as Parameters<typeof questionLine>[0][]).map(questionLine) : (p.sheet as SheetQuestion[]));
   for (const p of papers) if (p.type !== "ESSAY") p.totalMarks = sheetTotal(linesFor(p));
@@ -270,7 +272,7 @@ async function main() {
   for (const p of papers) {
     if (p.opensAt && (p.opensAt as Date).getTime() > NOW) continue;
     for (const s of [demo, ...others]) {
-      const open = !p.batchId || has.has(`${s._id} ${p.batchId} ${p.month}`);
+      const open = p.studentIds ? p.studentIds.some((x) => x.equals(s._id)) : !p.batchId || p.batchIds!.some((b) => has.has(`${s._id} ${b} ${p.month}`));
       const wants = s === demo ? demoState.get(String(p._id)) : chance(`sits ${s.name} ${p.title}`) < 0.78 ? (chance(`marked ${s.name} ${p.title}`) < 0.65 ? "MARKED" : "SENT") : undefined;
       if (!open || !wants) continue;
       const until = p.closesAt ? Math.min(NOW, p.closesAt.getTime()) : NOW;

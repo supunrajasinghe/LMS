@@ -6,12 +6,19 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
-import { listAdminExams } from "@/lib/exams/admin-queries";
+import { listAdminExams, type AdminExamRow } from "@/lib/exams/admin-queries";
 import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
 import { dateTimeLabel, monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Exams" };
+
+/** "2028 Theory + 2 more · Dec 2026", or "12 chosen students". */
+function audience(e: AdminExamRow) {
+  if (e.visibility === "STUDENTS") return `${e.studentCount} chosen student${e.studentCount === 1 ? "" : "s"}`;
+  const [first, ...more] = e.batchTitles;
+  return `${more.length === 1 ? `${first} and ${more[0]}` : more.length ? `${first} + ${more.length} more` : first} · ${e.month ? monthLabel(e.month, "short") : ""}`;
+}
 
 export default async function AdminExamsPage() {
   await requireRole("ADMIN", "/admin/exams");
@@ -35,7 +42,7 @@ export default async function AdminExamsPage() {
                 <p className="truncate font-medium">{e.title}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <Badge variant="secondary">{e.type === "ESSAY" ? `Essay · ${e.totalMarks} marks` : `${EXAM_TYPE_LABELS[e.type]} · ${e.questionCount} Q · ${e.durationMinutes} min`}</Badge>
-                  {e.visibility === "PUBLIC" ? <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge> : <span>{e.batchTitle} · {e.month ? monthLabel(e.month, "short") : ""}</span>}
+                  {e.visibility === "PUBLIC" ? <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge> : <span>{audience(e)}</span>}
                   {e.opensAt && e.closesAt && <span>· {dateTimeLabel(e.opensAt)} to {dateTimeLabel(e.closesAt)}</span>}
                   {e.missingKey > 0 && <Link href={`/admin/exams/${e.id}`} className="font-medium text-destructive hover:underline">· answer key not complete</Link>}
                   {!e.isPublished && <span>· draft</span>}

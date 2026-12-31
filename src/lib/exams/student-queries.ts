@@ -5,8 +5,9 @@ import { Batch } from "@/models/Batch";
 import { Exam } from "@/models/Exam";
 import { StudentCard } from "@/models/StudentCard";
 import { Submission } from "@/models/Submission";
-import type { ExamType, SubmissionStatus } from "./constants";
+import type { ExamType, ExamVisibility, SubmissionStatus } from "./constants";
 import { percent } from "./grading";
+import { batchIdsOf } from "./service";
 import { resultsReleased, sheetPhase } from "./sheet";
 import { closeExpiredAttempts } from "./attempts";
 
@@ -14,8 +15,8 @@ export type StudentExamRow = {
   id: string;
   title: string;
   type: ExamType;
-  visibility: "PUBLIC" | "PAID";
-  batchId: string | null;
+  visibility: ExamVisibility;
+  /** Of several batches, the one the student belongs to. */
   batchTitle: string | null;
   month: string | null;
   durationMinutes: number;
@@ -37,7 +38,8 @@ export const isMissed = (r: StudentExamRow) => r.unlocked && r.status === null &
 
 /**
  * Published exams for a student: free ones, paid ones they have an ACTIVE
- * card for (unlocked), and paid ones in batches they belong to (locked).
+ * card for (unlocked), paid ones in batches they belong to (locked), and
+ * papers given to them by name (or already started, see canAccessExam).
  */
 export async function listStudentExams(studentId: string, filter: { batchId?: string; month?: string } = {}): Promise<StudentExamRow[]> {
   await connectDb();
@@ -45,12 +47,21 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
   await closeExpiredAttempts({ studentId: sid });
   const cards = await StudentCard.find({ studentId: sid }, { batchId: 1, month: 1, status: 1 }).lean();
   const active = new Set(cards.filter((c) => c.status === "ACTIVE").map((c) => `${c.batchId}:${c.month}`));
-  const myBatches = [...new Set(cards.map((c) => String(c.batchId)))].map((id) => new Types.ObjectId(id));
+  const mine = new Set(cards.map((c) => String(c.batchId)));
+  const inBatches = (ids: string[]) => {
+    const some = { $in: ids.map((id) => new Types.ObjectId(id)) };
+    return [{ visibility: "PAID", batchId: some }, { visibility: "PAID", batchIds: some }];
+  };
 
-  const q: Record<string, unknown> = { isPublished: true, $or: [{ visibility: "PUBLIC" }, { visibility: "PAID", batchId: { $in: myBatches } }] };
-  if (filter.batchId && filter.month) Object.assign(q, { visibility: "PAID", batchId: new Types.ObjectId(filter.batchId), month: filter.month });
+  let q: Record<string, unknown>;
+  if (filter.batchId && filter.month) {
+    q = { isPublished: true, month: filter.month, $or: inBatches([filter.batchId]) };
+  } else {
+    const started = await Submission.distinct("examId", { studentId: sid });
+    q = { isPublished: true, $or: [{ visibility: "PUBLIC" }, ...inBatches([...mine]), { visibility: "STUDENTS", $or: [{ studentIds: sid }, { _id: { $in: started } }] }] };
+  }
   const [exams, batches] = await Promise.all([
-    Exam.find(q, { questions: 0 }).sort({ createdAt: -1 }).limit(200).lean(),
+    Exam.find(q, { questions: 0, studentIds: 0 }).sort({ createdAt: -1 }).limit(200).lean(),
     Batch.find({}, { title: 1 }).lean(),
   ]);
   const subs = await Submission.find({ studentId: sid, examId: { $in: exams.map((e) => e._id) } }).lean();
@@ -58,19 +69,21 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
   const titles = new Map(batches.map((b) => [String(b._id), b.title]));
   return exams.map((e) => {
     const s = subBy.get(String(e._id));
+    const batchIds = batchIdsOf(e);
+    const paid = batchIds.find((id) => active.has(`${id}:${e.month}`));
+    const shown = filter.batchId ?? paid ?? batchIds.find((id) => mine.has(id)) ?? batchIds[0];
     // A sheet's marks stay hidden until the paper closes.
     const status = s?.status === "GRADED" && !resultsReleased(e) ? "SUBMITTED" : ((s?.status as SubmissionStatus | undefined) ?? null);
     return {
       id: String(e._id),
       title: e.title,
       type: e.type as ExamType,
-      visibility: e.visibility as "PUBLIC" | "PAID",
-      batchId: e.batchId ? String(e.batchId) : null,
-      batchTitle: e.batchId ? (titles.get(String(e.batchId)) ?? null) : null,
+      visibility: e.visibility as ExamVisibility,
+      batchTitle: shown ? (titles.get(shown) ?? null) : null,
       month: e.month ?? null,
       durationMinutes: e.durationMinutes,
       totalMarks: e.totalMarks ?? 0,
-      unlocked: e.visibility === "PUBLIC" || active.has(`${e.batchId}:${e.month}`),
+      unlocked: e.visibility !== "PAID" || paid !== undefined,
       status,
       score: status === "GRADED" ? (s!.score ?? 0) : null,
       percent: status === "GRADED" ? percent(s!.score, s!.totalMarks) : null,

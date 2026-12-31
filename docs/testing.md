@@ -33,6 +33,7 @@ matter (plan 0001, D-36):
 | `10-api-student.spec.ts` | Student app API: home, classes, locked files, exams, essays and slips |
 | `11-push.spec.ts` | App notifications: who gets them, the five-minute job, once only, forgotten phones |
 | `12-student-app.spec.ts` | The app's install page and the versions it reports |
+| `13-paper-access.spec.ts` | Who can open a paper: several batches, chosen students, all |
 
 ### What it runs against
 

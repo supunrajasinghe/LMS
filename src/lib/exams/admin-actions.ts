@@ -11,11 +11,12 @@ import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import { Batch } from "@/models/Batch";
 import { Exam } from "@/models/Exam";
 import { Submission } from "@/models/Submission";
-import { EXAM_TYPES, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS } from "./constants";
+import { listStudents } from "@/lib/students/queries";
+import { EXAM_TYPES, EXAM_VISIBILITIES, MAX_EXAM_BATCHES, MAX_EXAM_STUDENTS, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS } from "./constants";
 import { MAX_SECTIONS, MAX_SHEET_QUESTIONS, SHEET_KINDS, WRITING_SPACES, questionLine, sameLayout, sheetTotal, type SheetQuestion, type SheetSection } from "./sheet";
 import { applyExamChanges, linesOf } from "./attempts";
 
-const FIELDS = ["id", "title", "instructions", "type", "visibility", "batchId", "month", "durationMinutes", "totalMarks", "paperKey", "paperFileName", "questions", "sheet", "sections", "opensAt", "closesAt", "isPublished"] as const;
+const FIELDS = ["id", "title", "instructions", "type", "visibility", "batchIds", "studentIds", "month", "durationMinutes", "totalMarks", "paperKey", "paperFileName", "questions", "sheet", "sections", "opensAt", "closesAt", "isPublished"] as const;
 
 const marksSchema = z.number({ message: "needs its marks" }).min(0.5, "needs its marks").max(100, "can have at most 100 marks").multipleOf(0.5, "can only use whole or half marks");
 const correctSchema = z.array(z.number().int().min(0)).transform((c) => [...new Set(c)].sort((a, b) => a - b));
@@ -81,14 +82,18 @@ function readSections(json: string, questionCount: number): SheetSection[] | str
   return [...seen].map(([n, title]) => ({ title, start: n - 1 })).sort((a, b) => a.start - b.start);
 }
 
+/** Ids joined with commas, from a hidden field. */
+const idsSchema = z.string().transform((v) => [...new Set(v.split(",").filter((id) => /^[a-f0-9]{24}$/.test(id)))]);
+
 const schema = z
   .object({
     id: z.string(),
     title: z.string().trim().min(3, "Give the exam a title").max(200),
     instructions: z.string().trim().max(4000),
     type: z.enum(EXAM_TYPES),
-    visibility: z.enum(["PUBLIC", "PAID"]),
-    batchId: z.string(),
+    visibility: z.enum(EXAM_VISIBILITIES),
+    batchIds: idsSchema,
+    studentIds: idsSchema,
     month: z.string(),
     durationMinutes: z.coerce.number({ message: "Enter minutes" }).int().min(1, "At least 1 minute").max(600),
     totalMarks: z.string(),
@@ -103,8 +108,13 @@ const schema = z
   })
   .superRefine((d, ctx) => {
     if (d.visibility === "PAID") {
-      if (!/^[a-f0-9]{24}$/.test(d.batchId)) ctx.addIssue({ code: "custom", path: ["batchId"], message: "Choose the batch" });
+      if (d.batchIds.length === 0) ctx.addIssue({ code: "custom", path: ["batchIds"], message: "Choose at least one batch" });
+      if (d.batchIds.length > MAX_EXAM_BATCHES) ctx.addIssue({ code: "custom", path: ["batchIds"], message: `Choose at most ${MAX_EXAM_BATCHES} batches` });
       if (!isMonthKey(d.month)) ctx.addIssue({ code: "custom", path: ["month"], message: "Choose the month" });
+    }
+    if (d.visibility === "STUDENTS") {
+      if (d.studentIds.length === 0) ctx.addIssue({ code: "custom", path: ["studentIds"], message: "Choose at least one student" });
+      if (d.studentIds.length > MAX_EXAM_STUDENTS) ctx.addIssue({ code: "custom", path: ["studentIds"], message: `Choose at most ${MAX_EXAM_STUDENTS} students` });
     }
     // An answer sheet always has its times; an MCQ paper may have both or neither.
     if (d.type === "SHEET" || (d.type === "MCQ" && (d.opensAt || d.closesAt))) {
@@ -151,8 +161,11 @@ export async function saveExamAction(_prev: ActionState, form: FormData): Promis
   const existing = d.id ? await Exam.findById(d.id).lean() : null;
   if (d.id && !existing) return { error: "That exam no longer exists.", values };
   if (existing && existing.type !== d.type) return { error: "An exam's type can't change.", values };
-  if (d.visibility === "PAID" && !(await Batch.exists({ _id: d.batchId }))) {
-    return { fieldErrors: { batchId: "That batch no longer exists" }, values };
+  if (d.visibility === "PAID" && (await Batch.countDocuments({ _id: { $in: d.batchIds } })) !== d.batchIds.length) {
+    return { fieldErrors: { batchIds: "One of these batches no longer exists. Reload and choose again." }, values };
+  }
+  if (d.visibility === "STUDENTS" && (await listStudents({ ids: d.studentIds, limit: MAX_EXAM_STUDENTS })).length !== d.studentIds.length) {
+    return { fieldErrors: { studentIds: "One of these students no longer exists. Reload and choose again." }, values };
   }
   const attempts = existing ? await Submission.countDocuments({ examId: existing._id }) : 0;
 
@@ -227,7 +240,8 @@ export async function saveExamAction(_prev: ActionState, form: FormData): Promis
     visibility: d.visibility,
     durationMinutes: d.durationMinutes,
     isPublished: d.isPublished,
-    ...(d.visibility === "PAID" ? { batchId: d.batchId, month: d.month } : {}),
+    ...(d.visibility === "PAID" ? { batchId: d.batchIds[0], batchIds: d.batchIds, month: d.month } : {}),
+    ...(d.visibility === "STUDENTS" ? { studentIds: d.studentIds } : {}),
     ...(d.type === "MCQ"
       ? { questions, totalMarks: sheetTotal(questions) }
       : d.type === "SHEET"
@@ -235,7 +249,11 @@ export async function saveExamAction(_prev: ActionState, form: FormData): Promis
       : { paperR2Key: d.paperKey, paperFileName: d.paperFileName || "question-paper.pdf", totalMarks: Number(d.totalMarks) }),
     ...times,
   };
-  const unset = { ...(d.visibility === "PUBLIC" ? { batchId: "", month: "" } : {}), ...(times ? {} : { opensAt: "", closesAt: "" }) };
+  const unset = { 
+    ...(d.visibility === "PAID" ? {} : { batchId: "", batchIds: "", month: "" }),
+    ...(d.visibility === "STUDENTS" ? {} : { studentIds: "" }),
+    ...(times ? {} : { opensAt: "", closesAt: "" }),
+  };
 
   if (existing) {
     await Exam.updateOne(

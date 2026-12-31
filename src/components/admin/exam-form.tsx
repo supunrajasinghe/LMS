@@ -4,19 +4,18 @@ import { ArrowDown, ArrowUp, CheckCircle2, ImagePlus, Loader2, Plus, Trash2, X }
 import { useActionState, useState } from "react";
 import { Field } from "@/components/auth/field";
 import { FormAlert } from "@/components/auth/form-alert";
+import { AudiencePicker } from "@/components/admin/audience-picker";
 import { KindPicker } from "@/components/admin/kind-picker";
 import { SheetBuilder } from "@/components/admin/sheet-builder";
 import { FileUpload } from "@/components/uploads/file-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { saveExamAction } from "@/lib/exams/admin-actions";
 import type { EditableExam } from "@/lib/exams/admin-queries";
 import { MAX_OPTIONS, MIN_OPTIONS, OPTION_LETTERS, type ExamType } from "@/lib/exams/constants";
 import { sheetTotal, type SheetKind } from "@/lib/exams/sheet";
 import type { ActionState } from "@/lib/forms/state";
-import { monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 type Q = {
@@ -65,7 +64,6 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
   const v = state.values ?? {};
   const err = state.fieldErrors ?? {};
   const locked = (exam?.attempts ?? 0) > 0; // questions frozen once students sat it
-  const [visibility, setVisibility] = useState(v.visibility || exam?.visibility || "PAID");
   const [questions, setQuestions] = useState<Q[]>(() =>
     exam?.questions.length
       ? exam.questions.map((q, i) => ({ ...q, marks: String(q.marks), uid: uid(), savedIndex: i }))
@@ -124,29 +122,7 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
         <Field id="instructions" label="Instructions (optional)">
           <Textarea id="instructions" name="instructions" defaultValue={val("instructions")} rows={2} className="bg-card" placeholder={PLACEHOLDERS[type].instructions} />
         </Field>
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
-          {(["PAID", "PUBLIC"] as const).map((vis) => (
-            <button key={vis} type="button" onClick={() => setVisibility(vis)} className={cn("rounded-lg px-3 py-2 text-sm font-medium transition", visibility === vis ? "bg-card shadow-sm" : "text-muted-foreground")}>
-              {vis === "PAID" ? "Paid — batch & month" : "Free — any student"}
-            </button>
-          ))}
-        </div>
-        <input type="hidden" name="visibility" value={visibility} />
-        {visibility === "PAID" && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="batchId" label="Batch" error={err.batchId}>
-              <NativeSelect id="batchId" name="batchId" defaultValue={val("batchId")} aria-invalid={Boolean(err.batchId)}>
-                <option value="" disabled>Choose batch</option>
-                {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-              </NativeSelect>
-            </Field>
-            <Field id="month" label="Month" error={err.month}>
-              <NativeSelect id="month" name="month" defaultValue={val("month") || defaultMonth}>
-                {[...new Set([...(exam?.month ? [exam.month] : []), ...months])].sort().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-              </NativeSelect>
-            </Field>
-          </div>
-        )}
+        <AudiencePicker exam={exam} batches={batches} months={months} month={val("month") || defaultMonth} errors={err} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="durationMinutes" label={type === "ESSAY" ? "Suggested time (minutes)" : "Time limit (minutes)"} error={err.durationMinutes}>
             <Input id="durationMinutes" name="durationMinutes" inputMode="numeric" defaultValue={val("durationMinutes", PLACEHOLDERS[type].minutes)} className="h-11 bg-card" />

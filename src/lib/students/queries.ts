@@ -1,4 +1,6 @@
 import "server-only";
+import { ObjectId } from "mongodb";
+import { formatMobile } from "@/lib/auth/fields";
 import { getDb } from "@/lib/db/mongo";
 
 export type StudentRow = {
@@ -19,8 +21,9 @@ export async function countStudents(): Promise<number> {
   return getDb().collection("auth_user").countDocuments({ role: "STUDENT" });
 }
 
-export async function listStudents({ q, limit = 50 }: { q?: string; limit?: number } = {}): Promise<StudentRow[]> {
+export async function listStudents({ q, ids, limit = 50 }: { q?: string; ids?: string[]; limit?: number } = {}): Promise<StudentRow[]> {
   const filter: Record<string, unknown> = { role: "STUDENT" };
+  if (ids) filter._id = { $in: ids.map((id) => new ObjectId(id)) };
   const term = q?.trim();
   if (term) {
     const rx = { $regex: term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").slice(0, 60), $options: "i" };
@@ -49,4 +52,12 @@ export async function listStudents({ q, limit = 50 }: { q?: string; limit?: numb
     examYear: d.examYear ?? null,
     createdAt: d.createdAt,
   }));
+}
+
+/** What a student picker shows. */
+export type StudentHit = { id: string; name: string; studentCode: string | null; mobile: string; school: string | null };
+
+export async function studentHits(filter: Parameters<typeof listStudents>[0]): Promise<StudentHit[]> {
+  const rows = await listStudents(filter);
+  return rows.map((s) => ({ id: s.id, name: s.name, studentCode: s.studentCode, mobile: formatMobile(s.phoneNumber), school: s.school }));
 }

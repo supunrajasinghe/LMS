@@ -34,7 +34,7 @@ export async function ExamList({ exams, empty }: { exams: StudentExamRow[]; empt
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{e.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {e.type === "MCQ" ? t.common.mcq : e.type === "SHEET" ? t.common.sheet : t.common.essay} · {e.visibility === "PUBLIC" ? t.common.free : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short", lang) : ""}`} · {statusText(e, t, lang)}
+                  {e.type === "MCQ" ? t.common.mcq : e.type === "SHEET" ? t.common.sheet : t.common.essay} · {e.visibility === "PUBLIC" ? t.common.free : e.visibility === "STUDENTS" ? t.common.forYou : `${e.batchTitle ?? ""} · ${e.month ? monthLabel(e.month, "short", lang) : ""}`} · {statusText(e, t, lang)}
                 </p>
               </div>
               <ChevronRight className="size-4 text-muted-foreground" />

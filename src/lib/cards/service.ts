@@ -35,11 +35,13 @@ async function loadBatch(batchId: Types.ObjectId, s?: ClientSession) {
   return batch;
 }
 
-export async function hasActiveCard(studentId: string, batchId: string, month: string): Promise<boolean> {
-  if (!Types.ObjectId.isValid(batchId) || !isMonthKey(month)) return false;
+/** An ACTIVE card for that month in the batch, or in any of several. */
+export async function hasActiveCard(studentId: string, batchId: string | string[], month: string): Promise<boolean> {
+  const batchIds = [batchId].flat();
+  if (!batchIds.length || !batchIds.every((id) => Types.ObjectId.isValid(id)) || !isMonthKey(month)) return false;
   await connectDb();
   return Boolean(
-    await StudentCard.exists({ studentId: oid(studentId), batchId: oid(batchId), month, status: "ACTIVE" }),
+    await StudentCard.exists({ studentId: oid(studentId), batchId: { $in: batchIds.map(oid) }, month, status: "ACTIVE" }),
   );
 }
 

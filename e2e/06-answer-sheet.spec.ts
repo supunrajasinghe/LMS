@@ -35,7 +35,7 @@ test("the teacher lays out a sheet without the questions", async ({ browser }) =
     await page.goto("/admin/exams");
     await page.getByRole("link", { name: "New answer sheet" }).click();
     await page.getByLabel("Paper name").fill(TITLE);
-    await page.getByRole("button", { name: "Free — any student" }).click();
+    await page.getByRole("button", { name: "All students (free)" }).click();
     await page.getByLabel("Time limit (minutes)").fill("30");
     await page.getByLabel("Opens").fill(at(-HOUR));
     await page.getByLabel("Closes").fill(at(-2 * HOUR));

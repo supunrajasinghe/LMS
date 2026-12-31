@@ -112,6 +112,8 @@ export type ExamRow = {
   /** null for a free paper. */
   batchTitle: string | null;
   month: string | null;
+  /** Given to this student by name, not to a batch (D-48). */
+  forYou: boolean;
   durationMinutes: number;
   totalMarks: number;
   state: ExamState;
@@ -140,8 +142,9 @@ export type ExamView = {
   id: string;
   title: string;
   type: ExamType;
-  /** null for a free paper. */
+  /** null for a free paper and for one given by name. */
   month: string | null;
+  forYou: boolean;
   instructions: string;
   durationMinutes: number;
   totalMarks: number;

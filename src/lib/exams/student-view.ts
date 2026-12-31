@@ -1,9 +1,10 @@
 import "server-only";
 import type { ExamQuestion, ExamRow, ExamView } from "@/lib/api/types";
 import { payableMonths } from "@/lib/months";
+import { StudentCard } from "@/models/StudentCard";
 import { linesOf, myAttempt, sectionsOf, writtenMarksOf } from "./attempts";
 import { percent } from "./grading";
-import { canAccessExam, ExamNotFoundError, findSubmission, loadExam, type ExamLean } from "./service";
+import { batchIdsOf, canAccessExam, ExamNotFoundError, findSubmission, loadExam, type ExamLean } from "./service";
 import { gradeSheet, readAnswers, resultsReleased, sheetDeadline, sheetPhase, sheetTotal, type SheetQuestion } from "./sheet";
 import { isMissed, type StudentExamRow } from "./student-queries";
 
@@ -15,6 +16,7 @@ import { isMissed, type StudentExamRow } from "./student-queries";
 export async function examView(studentId: string, exam: ExamLean): Promise<ExamView> {
   const id = String(exam._id);
   const open = await canAccessExam({ id: studentId, role: "STUDENT" }, exam);
+  if (!open && exam.visibility === "STUDENTS") throw new ExamNotFoundError("Exam not found.");
   const sub = !open ? null : exam.type === "ESSAY" ? await findSubmission(id, studentId) : await myAttempt(id, studentId);
   const now = new Date();
   const lines = linesOf(exam);
@@ -22,7 +24,8 @@ export async function examView(studentId: string, exam: ExamLean): Promise<ExamV
     id,
     title: exam.title,
     type: exam.type as ExamView["type"],
-    month: exam.visibility === "PUBLIC" ? null : (exam.month ?? null),
+    month: exam.visibility === "PAID" ? (exam.month ?? null) : null,
+    forYou: exam.visibility === "STUDENTS",
     instructions: exam.instructions ?? "",
     durationMinutes: exam.durationMinutes,
     totalMarks: lines.length ? sheetTotal(lines) : (exam.totalMarks ?? 0),
@@ -32,10 +35,7 @@ export async function examView(studentId: string, exam: ExamLean): Promise<ExamV
     serverNow: now.toISOString(),
   };
 
-  if (!open) {
-    const { month, batchId } = exam;
-    return { ...base, instructions: "", state: "LOCKED", pay: month && batchId && payableMonths().includes(month) ? { batchId: String(batchId), month } : null };
-  }
+  if (!open) return { ...base, instructions: "", state: "LOCKED", pay: await payFor(studentId, exam) };
 
   if (exam.type === "ESSAY") {
     if (!sub) return { ...base, state: "ESSAY", sent: null };
@@ -86,6 +86,15 @@ export async function examView(studentId: string, exam: ExamLean): Promise<ExamV
   };
 }
 
+/** The card that opens a locked paper: for the student's own batch when it belongs to several. */
+async function payFor(studentId: string, exam: ExamLean) {
+  const { month } = exam;
+  if (!month || !payableMonths().includes(month)) return null;
+  const batchIds = batchIdsOf(exam);
+  const card = batchIds.length > 1 ? await StudentCard.findOne({ studentId, batchId: { $in: batchIds } }, { batchId: 1 }).sort({ month: -1 }).lean() : null;
+  return { batchId: card ? String(card.batchId) : batchIds[0], month };
+}
+
 /** The view of a paper by id; a draft or unknown paper is "not found". */
 export async function studentExam(studentId: string, examId: string): Promise<ExamView> {
   const exam = await loadExam(examId);
@@ -121,8 +130,9 @@ export function examRow(r: StudentExamRow): ExamRow {
     id: r.id,
     title: r.title,
     type: r.type,
-    batchTitle: r.visibility === "PUBLIC" ? null : r.batchTitle,
-    month: r.visibility === "PUBLIC" ? null : r.month,
+    batchTitle: r.visibility === "PAID" ? r.batchTitle : null,
+    month: r.visibility === "PAID" ? r.month : null,
+    forYou: r.visibility === "STUDENTS",
     durationMinutes: r.durationMinutes,
     totalMarks: r.totalMarks,
     state: stateOf(r),

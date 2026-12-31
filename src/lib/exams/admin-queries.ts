@@ -4,7 +4,9 @@ import { Batch } from "@/models/Batch";
 import { Exam } from "@/models/Exam";
 import { Submission } from "@/models/Submission";
 import { toDateTimeInput } from "@/lib/months";
-import type { ExamType } from "./constants";
+import { studentHits, type StudentHit } from "@/lib/students/queries";
+import { MAX_EXAM_STUDENTS, type ExamType, type ExamVisibility } from "./constants";
+import { batchIdsOf } from "./service";
 import { missingKey, questionLine, type SheetKind, type SheetQuestion, type SheetSection } from "./sheet";
 import { closeExpiredAttempts, linesOf, sectionsOf } from "./attempts";
 
@@ -12,8 +14,11 @@ export type AdminExamRow = {
   id: string;
   title: string;
   type: ExamType;
-  visibility: "PUBLIC" | "PAID";
-  batchTitle: string | null;
+  visibility: ExamVisibility;
+  /** PAID */
+  batchTitles: string[];
+  /** STUDENTS */
+  studentCount: number;
   month: string | null;
   durationMinutes: number;
   totalMarks: number;
@@ -60,8 +65,9 @@ export async function listAdminExams(): Promise<AdminExamRow[]> {
       id: String(e._id),
       title: e.title,
       type: e.type as ExamType,
-      visibility: e.visibility as "PUBLIC" | "PAID",
-      batchTitle: e.batchId ? (titles.get(String(e.batchId)) ?? "Deleted batch") : null,
+      visibility: e.visibility as ExamVisibility,
+      batchTitles: batchIdsOf(e).map((id) => titles.get(id) ?? "Deleted batch"),
+      studentCount: e.studentIds?.length ?? 0,
       month: e.month ?? null,
       durationMinutes: e.durationMinutes,
       totalMarks: e.totalMarks ?? 0,
@@ -95,8 +101,9 @@ export type EditableExam = {
   title: string;
   instructions: string;
   type: ExamType;
-  visibility: "PUBLIC" | "PAID";
-  batchId: string;
+  visibility: ExamVisibility;
+  batchIds: string[];
+  students: StudentHit[];
   month: string;
   durationMinutes: number;
   totalMarks: number | null;
@@ -122,8 +129,9 @@ export async function getEditableExam(id: string): Promise<EditableExam | null> 
     title: e.title,
     instructions: e.instructions ?? "",
     type: e.type as ExamType,
-    visibility: e.visibility as "PUBLIC" | "PAID",
-    batchId: e.batchId ? String(e.batchId) : "",
+    visibility: e.visibility as ExamVisibility,
+    batchIds: batchIdsOf(e),
+    students: e.studentIds?.length ? await studentHits({ ids: e.studentIds.map(String), limit: MAX_EXAM_STUDENTS }) : [],
     month: e.month ?? "",
     durationMinutes: e.durationMinutes,
     totalMarks: e.totalMarks ?? null,

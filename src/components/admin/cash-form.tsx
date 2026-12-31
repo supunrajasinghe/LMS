@@ -12,7 +12,8 @@ import { markCashAction } from "@/lib/cards/actions";
 import type { ActionState } from "@/lib/forms/state";
 import { formatLkr, monthLabel, monthSpan, monthsText } from "@/lib/months";
 import { MonthCountSelect } from "@/components/payments/month-count";
-import { searchStudentsAction, type StudentHit } from "@/lib/students/actions";
+import { searchStudentsAction } from "@/lib/students/actions";
+import type { StudentHit } from "@/lib/students/queries";
 
 type Props = { batches: { id: string; title: string; monthlyFee: number }[]; months: string[]; defaultMonth: string };
 

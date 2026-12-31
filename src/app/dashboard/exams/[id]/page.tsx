@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { isPdfKey } from "@/lib/exams/constants";
-import { loadExam } from "@/lib/exams/service";
+import { ExamNotFoundError, loadExam } from "@/lib/exams/service";
 import { examView } from "@/lib/exams/student-view";
 import { getLang, getT } from "@/lib/i18n/server";
 import { monthLabel } from "@/lib/months";
@@ -26,9 +26,12 @@ export default async function StudentExamPage({ params }: PageProps<"/dashboard/
   const back = (
     <Link href="/dashboard/exams" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {x.back}</Link>
   );
-  const subtitle = exam.visibility === "PUBLIC" ? x.freePaper : exam.month ? monthLabel(exam.month, "long", lang) : "";
+  const subtitle = exam.visibility === "PUBLIC" ? x.freePaper : exam.visibility === "STUDENTS" ? x.forYou : exam.month ? monthLabel(exam.month, "long", lang) : "";
 
-  const view = await examView(user.id, exam);
+  const view = await examView(user.id, exam).catch((error) => {
+    if (error instanceof ExamNotFoundError) notFound();
+    throw error;
+  });
   if (view.state === "LOCKED") {
     return (
       <>

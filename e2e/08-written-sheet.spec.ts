@@ -24,7 +24,7 @@ test("the teacher makes a write-only sheet with sections", async ({ browser }) =
   await asTeacher(browser, async (page) => {
     await page.goto("/admin/exams/new?type=SHEET");
     await page.getByLabel("Paper name").fill(TITLE);
-    await page.getByRole("button", { name: "Free — any student" }).click();
+    await page.getByRole("button", { name: "All students (free)" }).click();
     await page.getByLabel("Opens").fill(at(-HOUR));
     await page.getByLabel("Closes").fill(at(2 * HOUR));
     await page.getByText("Published — students").click();

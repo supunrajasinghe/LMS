@@ -14,7 +14,8 @@ export default async function EditExamPage({ params }: PageProps<"/admin/exams/[
   await requireRole("ADMIN", "/admin/exams");
   const exam = await getEditableExam((await params).id);
   if (!exam) notFound();
-  const batches = await listBatches();
+  // Closed batches only when the paper is already in them.
+  const batches = (await listBatches()).filter((b) => b.isActive || exam.batchIds.includes(b.id));
   const now = currentMonth();
   return (
     <>

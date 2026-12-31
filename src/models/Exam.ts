@@ -1,7 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
-import { EXAM_TYPES } from "@/lib/exams/constants";
+import { EXAM_TYPES, EXAM_VISIBILITIES } from "@/lib/exams/constants";
 import { SHEET_KINDS, WRITING_SPACES } from "@/lib/exams/sheet";
-import { VISIBILITIES } from "@/lib/materials/constants";
 
 const paidOnly = function (this: { visibility?: string }) {
   return this.visibility === "PAID";
@@ -43,8 +42,12 @@ const examSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     instructions: { type: String, default: "", maxlength: 4000 },
     type: { type: String, enum: EXAM_TYPES, required: true },
-    visibility: { type: String, enum: VISIBILITIES, required: true },
+    visibility: { type: String, enum: EXAM_VISIBILITIES, required: true },
+    /** PAID: the first batch, and all of them (D-48). Older papers have only `batchId`; read them with batchIdsOf(). */
     batchId: { type: Schema.Types.ObjectId, ref: "Batch", required: paidOnly },
+    batchIds: { type: [Schema.Types.ObjectId], default: undefined },
+    /** STUDENTS: who the teacher chose. They need no card. */
+    studentIds: { type: [Schema.Types.ObjectId], default: undefined },
     month: { type: String, match: /^\d{4}-(0[1-9]|1[0-2])$/, required: paidOnly },
     /** MCQ: the timer. Essay: guidance shown to the student (no timer). */
     durationMinutes: { type: Number, required: true, min: 1, max: 600 },
@@ -71,6 +74,8 @@ const examSchema = new Schema(
 
 examSchema.index({ isPublished: 1, visibility: 1, createdAt: -1 });
 examSchema.index({ batchId: 1, month: 1 });
+examSchema.index({ batchIds: 1, month: 1 });
+examSchema.index({ studentIds: 1 });
 
 export type ExamDoc = InferSchemaType<typeof examSchema>;
 export const Exam: Model<ExamDoc> = models.Exam ?? model("Exam", examSchema);

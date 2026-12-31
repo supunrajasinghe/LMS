@@ -21,7 +21,7 @@ test("the teacher builds a paper with one, several and written answers", async (
   await asTeacher(browser, async (page) => {
     await page.goto("/admin/exams/new?type=MCQ");
     await page.getByLabel("Title").fill(TITLE);
-    await page.getByRole("button", { name: "Free — any student" }).click();
+    await page.getByRole("button", { name: "All students (free)" }).click();
     await page.getByText("Published — students").click();
 
     await page.getByLabel("Question 1 text").fill("Capital of France?");

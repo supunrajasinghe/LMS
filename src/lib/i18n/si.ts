@@ -9,6 +9,7 @@ export const si: Dict = {
   theme: { toDark: "අඳුරු මාදිලියට මාරු වන්න", toLight: "ආලෝක මාදිලියට මාරු වන්න" },
   common: {
     free: "නොමිලේ",
+    forYou: "ඔබට",
     mcq: "බහුවරණ",
     essay: "රචනා",
     sheet: "පිළිතුරු පත්‍රය",
@@ -82,6 +83,7 @@ export const si: Dict = {
   exam: {
     back: "විභාග",
     freePaper: "නොමිලේ ප්‍රශ්න පත්‍රය",
+    forYou: "ගුරුවරයා ඔබට ලබා දුන් ප්‍රශ්න පත්‍රයකි",
     lockedTitle: "මෙම විභාගය අගුළු දමා ඇත",
     lockedBody: (month) => `${month ?? "එම මාසය"} සඳහා ඔබේ කාඩ්පත සක්‍රිය වූ විට එය විවෘත වේ.`,
     questions: "ප්‍රශ්න",

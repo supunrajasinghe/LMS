@@ -28,21 +28,35 @@ export async function loadExam(id: string): Promise<ExamLean | null> {
   return Exam.findById(id).lean<ExamLean>();
 }
 
+/** Every batch a paid paper belongs to. Papers from before D-48 have one, in `batchId`. */
+export function batchIdsOf(exam: { batchId?: unknown; batchIds?: unknown[] | null }): string[] {
+  return exam.batchIds?.length ? exam.batchIds.map(String) : exam.batchId ? [String(exam.batchId)] : [];
+}
+
 /**
- * Who may open an exam: teachers always; students only a published exam
- * that is free, or paid with an ACTIVE card for its batch + month (spec §5).
+ * Who may open an exam: teachers always; students only a published exam that
+ * is free, or paid with an ACTIVE card for its month in one of its batches
+ * (spec §5), or given to them by name. Who already started a given paper
+ * keeps it, so nobody loses an answer or a mark when the list changes.
  */
 export async function canAccessExam(viewer: Viewer, exam: ExamLean): Promise<boolean> {
   if (viewer.role === "ADMIN") return true;
   if (viewer.role !== "STUDENT" || !exam.isPublished) return false;
   if (exam.visibility === "PUBLIC") return true;
-  return hasActiveCard(viewer.id, String(exam.batchId), exam.month ?? "");
+  if (exam.visibility === "STUDENTS") {
+    return (exam.studentIds ?? []).some((id) => String(id) === viewer.id) || Boolean(await findSubmission(String(exam._id), viewer.id));
+  }
+  return hasActiveCard(viewer.id, batchIdsOf(exam), exam.month ?? "");
 }
 
 export async function requireExam(viewer: Viewer, examId: string, type?: ExamType) {
   const exam = await loadExam(examId);
   if (!exam || (type && exam.type !== type)) throw new ExamNotFoundError("Exam not found.");
-  if (!(await canAccessExam(viewer, exam))) throw new ExamLockedError("This exam is locked for you.");
+  if (!(await canAccessExam(viewer, exam))) {
+    // A paper for other students is not theirs to know about; no card would open it.
+    if (exam.visibility === "STUDENTS") throw new ExamNotFoundError("Exam not found.");
+    throw new ExamLockedError("This exam is locked for you.");
+  }
   return exam;
 }
 

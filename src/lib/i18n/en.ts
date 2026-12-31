@@ -9,6 +9,7 @@ export const en = {
   theme: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
   common: {
     free: "Free",
+    forYou: "For you",
     mcq: "MCQ",
     essay: "Essay",
     sheet: "Answer sheet",
@@ -82,6 +83,7 @@ export const en = {
   exam: {
     back: "Exams",
     freePaper: "Free paper",
+    forYou: "Your teacher gave you this paper",
     lockedTitle: "This exam is locked",
     lockedBody: (month: string | null) => `It opens when your card for ${month ?? "that month"} is active.`,
     questions: "Questions",
