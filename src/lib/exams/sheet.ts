@@ -40,6 +40,25 @@ export type SheetLine = {
   marks: number | null;
 };
 
+export type LineResult = "RIGHT" | "PARTLY" | "WRONG" | "BLANK" | "WAITING";
+
+/** What one question came to, for the student: a written answer can be partly right. */
+export function lineResult(line: SheetLine, outOf: number): LineResult {
+  if (line.marks === null) return "WAITING";
+  if (line.state === "BLANK") return "BLANK";
+  return line.marks >= outOf ? "RIGHT" : line.marks > 0 ? "PARTLY" : "WRONG";
+}
+
+/** How many questions came to each result. */
+export function countResults(questions: { line: SheetLine; marks: number }[]): Record<LineResult, number> {
+  const counts = { RIGHT: 0, PARTLY: 0, WRONG: 0, BLANK: 0, WAITING: 0 };
+  for (const q of questions) counts[lineResult(q.line, q.marks)]++;
+  return counts;
+}
+
+/** Marked, and not full marks. */
+export const toRevise = (result: LineResult) => result !== "RIGHT" && result !== "WAITING";
+
 /** Halves and thirds add up without 0.30000000000000004. */
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

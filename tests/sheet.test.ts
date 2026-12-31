@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_WRITTEN_LENGTH, cleanSheetAnswer, gradeSheet, missingKey, resultsReleased, sameLayout, sheetDeadline, sheetGroups, sheetPhase, type SheetQuestion } from "@/lib/exams/sheet";
+import { clock, timeLevel } from "@/lib/exams/constants";
+import { MAX_WRITTEN_LENGTH, cleanSheetAnswer, countResults, gradeSheet, lineResult, missingKey, resultsReleased, sameLayout, sheetDeadline, sheetGroups, sheetPhase, toRevise, type SheetLine, type SheetQuestion } from "@/lib/exams/sheet";
 import { dateTimeLabel, fromDateTimeInput, toDateTimeInput } from "@/lib/months";
 
 const single: SheetQuestion = { kind: "SINGLE", optionCount: 5, marks: 1, correct: [2], modelAnswer: "" };
@@ -50,6 +51,24 @@ describe("cleanSheetAnswer", () => {
     expect(cleanSheetAnswer(single, { selected: [1, 2], text: "" })).toBeNull();
     expect(cleanSheetAnswer(single, { selected: [5], text: "" })).toBeNull();
     expect(cleanSheetAnswer(written, { selected: [], text: "x".repeat(MAX_WRITTEN_LENGTH + 1) })).toBeNull();
+  });
+});
+
+describe("results", () => {
+  const line = (state: SheetLine["state"], marks: number | null) => ({ line: { state, marks }, marks: 2 });
+  it("names each question's result, and counts them", () => {
+    const paper = [line("RIGHT", 2), line("MARKED", 2), line("MARKED", 1.5), line("MARKED", 0), line("WRONG", 0), line("BLANK", 0), line("TO_MARK", null), line("NO_KEY", null)];
+    expect(countResults(paper)).toEqual({ RIGHT: 2, PARTLY: 1, WRONG: 2, BLANK: 1, WAITING: 2 });
+    expect(paper.map((q) => toRevise(lineResult(q.line, q.marks)))).toEqual([false, false, true, true, true, true, false, false]);
+  });
+});
+
+describe("the exam clock", () => {
+  it("shows hours only when there are some", () => {
+    expect([clock(18 * 60_000 + 5000), clock(3_729_000), clock(400), clock(-5)]).toEqual(["18:05", "1:02:09", "0:01", "0:00"]);
+  });
+  it("warns in the last 5 minutes and again in the last one", () => {
+    expect([300_001, 300_000, 60_001, 60_000, -1].map(timeLevel)).toEqual(["CALM", "LOW", "LOW", "LAST", "LAST"]);
   });
 });
 

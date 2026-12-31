@@ -52,6 +52,39 @@ test("a timed MCQ paper is marked at once", async ({ page }) => {
   await expect(page.getByText("Your score")).toBeVisible();
   await expect(page.getByText("67%")).toBeVisible();
   await expect(page.getByText("Explanation:")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "2 Right" })).toBeVisible();
+
+  // Only the question that went wrong.
+  await page.getByRole("radio", { name: "To revise (1)" }).click();
+  await expect(page.getByText("Capital of Sri Lanka?")).toBeVisible();
+  await expect(page.getByText("Two plus two?")).toBeHidden();
+  await page.getByRole("radio", { name: "All answers" }).click();
+  await expect(page.getByText("Two plus two?")).toBeVisible();
+});
+
+test("the clock warns near the end, and the buttons stay in reach on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const options = ["One", "Two", "Three", "Four", "Five", "Six"];
+  const id = await seedExam({ title: "E2E Low time", type: "MCQ", durationMinutes: 10, totalMarks: 2, questions: ["First?", "Second?"].map((questionText) => ({ questionText, options, correctOptionIndex: 0, explanation: "" })) });
+  const exam = { examId: new ObjectId(id), studentId: new ObjectId(await userId(STUDENT.mobile)) };
+  const submissions = (await db()).collection("submissions");
+  await submissions.insertOne({ ...exam, status: "IN_PROGRESS", startedAt: new Date(), deadlineAt: new Date(Date.now() + 4 * 60_000), totalMarks: 2, sheetAnswers: [], createdAt: new Date(), updatedAt: new Date() });
+
+  await page.goto(`/dashboard/exams/${id}`);
+  await expect(page.getByText("Less than 5 minutes left")).toBeVisible();
+  // The last answers are under the fold; Next is on the screen without scrolling.
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("radio", { name: /Six/ }).click();
+  await expect(page.getByText("1/2 answered")).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Second?")).toBeInViewport();
+  await page.getByRole("button", { name: "Jump to a question" }).click();
+  await page.getByRole("button", { name: "Question 1, answered" }).click();
+  await expect(page.getByRole("radio", { name: /Six/ })).toBeChecked();
+
+  await submissions.updateOne(exam, { $set: { deadlineAt: new Date(Date.now() + 50_000) } });
+  await page.reload();
+  await expect(page.getByText("Less than 1 minute left")).toBeVisible();
 });
 
 test("an essay answer is photographed, sent and marked by the teacher", async ({ page, browser }) => {

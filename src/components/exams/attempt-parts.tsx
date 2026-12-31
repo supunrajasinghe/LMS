@@ -1,39 +1,50 @@
 "use client";
 
-import { AlertTriangle, Clock, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { clock, timeLevel } from "@/lib/exams/constants";
 import { MAX_WRITTEN_LENGTH, type WritingSpace } from "@/lib/exams/sheet";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { EMPTY_ANSWER, type Attempt } from "./use-attempt";
 
-function clock(ms: number) {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return `${h ? `${h}:` : ""}${String(m).padStart(h ? 2 : 1, "0")}:${String(sec).padStart(2, "0")}`;
-}
-
 /** Title, progress, save state and the time left; stays in view while scrolling. */
 export function AttemptBar({ attempt, title, answered, total }: { attempt: Attempt; title: string; answered: number; total: number }) {
   const p = useT().player;
   const { failed, busy, left } = attempt;
+  const level = timeLevel(left);
+  const Saved = failed.size ? AlertTriangle : busy ? Loader2 : CheckCircle2;
   return (
-    <div className="sticky top-14 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:rounded-xl sm:border lg:top-16">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium">{title}</p>
-        <p className={cn("text-xs text-muted-foreground", failed.size > 0 && "text-destructive")}>
-          {p.progress(answered, total)} · {failed.size ? p.notSaved(failed.size) : busy ? p.saving : p.allSaved}
-        </p>
+    <div className="sticky top-14 z-20 -mx-4 -mt-6 mb-5 bg-hero px-4 pb-3 pt-2.5 text-hero-foreground sm:mx-0 sm:mt-0 sm:rounded-2xl sm:px-5 lg:top-16">
+      <div className="flex items-center justify-between gap-3">
+        <p className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug sm:text-base [&:lang(si)]:leading-normal">{title}</p>
+        <div className={cn("flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xl font-bold tabular-nums", CLOCK[level])} role="timer" aria-live="off">
+          <Clock className="size-5" /> {clock(left)}
+        </div>
       </div>
-      <div className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-lg font-semibold tabular-nums", left < 5 * 60_000 ? "bg-destructive/10 text-destructive" : "bg-secondary")} role="timer" aria-live="off">
-        <Clock className="size-4" /> {clock(left)}
+      {/* Said once when it changes, not every second. */}
+      <p role="status" className={cn(level !== "CALM" && "mt-1 text-right text-xs font-medium text-cta")}>{level !== "CALM" && p.lowTime[level]}</p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
+        <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${(answered / Math.max(1, total)) * 100}%` }} />
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
+        <p className="text-hero-foreground/85">{p.progress(answered, total)}</p>
+        <p className={cn("flex items-center gap-1", failed.size ? "font-semibold text-cta" : "text-hero-foreground/85")}>
+          <Saved className={cn("size-3.5 shrink-0", !failed.size && busy && "animate-spin")} aria-hidden /> <span>{failed.size ? p.notSaved(failed.size) : busy ? p.saving : p.allSaved}</span>
+        </p>
       </div>
     </div>
   );
+}
+
+const CLOCK = { CALM: "bg-white/15", LOW: "bg-cta text-cta-foreground", LAST: "bg-white text-[#c92a2a]" };
+
+/** The paper's buttons: in reach of the thumb on a phone (over the menu, which would leave the paper), under the paper on a laptop. */
+export function AttemptActions({ children }: { children: ReactNode }) {
+  return <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t bg-card px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0">{children}</div>;
 }
 
 /** Starting heights; the box grows with the text (rows are ignored by field-sizing). */
@@ -74,8 +85,8 @@ export function FinishDialog({ attempt, open, onOpenChange, unanswered, sending 
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>{p.keepGoing}</Button>
-            <Button onClick={() => { onOpenChange(false); attempt.submit(false); }} disabled={submitting}>{p.finish}</Button>
+            <Button variant="outline" className="h-12 sm:h-10" onClick={() => onOpenChange(false)}>{p.keepGoing}</Button>
+            <Button className="h-12 sm:h-10" onClick={() => { onOpenChange(false); attempt.submit(false); }} disabled={submitting}>{p.finish}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -102,6 +102,7 @@ export const en = {
     lockedBody: (month: string | null) => `It opens when your card for ${month ?? "that month"} is active.`,
     questions: "Questions",
     time: "Time",
+    marks: "Marks",
     minutes: (n: number) => `${n} min`,
     rules: [
       "One attempt. The timer keeps running if you leave the page.",
@@ -113,6 +114,9 @@ export const en = {
     yourScore: "Your score",
     review: "Review",
     yourAnswer: "your answer",
+    allAnswers: "All answers",
+    toRevise: (n: number) => `To revise (${n})`,
+    results: { RIGHT: "Right", PARTLY: "Partly right", WRONG: "Wrong", BLANK: "Not answered", WAITING: "Waiting" },
     notAnswered: "Not answered.",
     explanation: "Explanation: ",
     essaySubtitle: (marks: number, min: number) => `${marks} marks · about ${min} min`,
@@ -149,6 +153,7 @@ export const en = {
     keepGoing: "Keep going",
     marks: (n: number) => plural(n, "mark", "marks"),
     marking: "Marking your paper…",
+    lowTime: { LOW: "Less than 5 minutes left", LAST: "Less than 1 minute left" },
   },
   sheet: {
     subtitle: (n: number, marks: number) => `${plural(n, "question", "questions")} · ${plural(marks, "mark", "marks")}`,

@@ -21,3 +21,15 @@ export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 /** Filter for work waiting for the teacher: essays, and answer sheets with written answers (plan 0001 D-40). */
 export const TO_MARK = { status: "SUBMITTED", needsMarking: { $ne: false } } as const;
+
+/** Time left as 18:05 or 1:02:09. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${h ? `${h}:${two(m)}` : m}:${two(s % 60)}`;
+}
+
+/** The exam clock turns amber in the last 5 minutes and red in the last one. */
+export const timeLevel = (ms: number): "CALM" | "LOW" | "LAST" => (ms > 5 * 60_000 ? "CALM" : ms > 60_000 ? "LOW" : "LAST");

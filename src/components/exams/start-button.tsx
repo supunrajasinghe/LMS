@@ -14,7 +14,7 @@ export function StartExamButton({ examId, minutes }: { examId: string; minutes: 
   return (
     <Button
       size="lg"
-      className="h-11 px-6"
+      className="h-12 w-full text-base"
       disabled={pending}
       onClick={() => {
         if (!confirm(t.exam.startConfirm(minutes))) return;

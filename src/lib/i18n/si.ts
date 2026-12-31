@@ -103,6 +103,7 @@ export const si: Dict = {
     lockedBody: (month) => `${month ?? "එම මාසය"} සඳහා ඔබේ කාඩ්පත සක්‍රිය වූ විට එය විවෘත වේ.`,
     questions: "ප්‍රශ්න",
     time: "කාලය",
+    marks: "ලකුණු",
     minutes: (n) => `විනාඩි ${n}`,
     rules: [
       "එක් වරක් පමණි. ඔබ පිටුවෙන් ඉවත් වුවත් කාලය දිගටම ගණන් වේ.",
@@ -114,6 +115,9 @@ export const si: Dict = {
     yourScore: "ඔබේ ලකුණු",
     review: "සමාලෝචනය",
     yourAnswer: "ඔබේ පිළිතුර",
+    allAnswers: "සියලු පිළිතුරු",
+    toRevise: (n) => `නැවත බලන්න (${n})`,
+    results: { RIGHT: "නිවැරදි", PARTLY: "අර්ධ වශයෙන් නිවැරදි", WRONG: "වැරදි", BLANK: "පිළිතුරු නැත", WAITING: "බලාපොරොත්තුවෙන්" },
     notAnswered: "පිළිතුරු දී නැත.",
     explanation: "පැහැදිලි කිරීම: ",
     essaySubtitle: (marks, min) => `ලකුණු ${marks} · විනාඩි ${min} පමණ`,
@@ -150,6 +154,7 @@ export const si: Dict = {
     keepGoing: "දිගටම කරන්න",
     marks: (n) => `ලකුණු ${n}`,
     marking: "ඔබේ ප්‍රශ්න පත්‍රය ලකුණු කරමින්…",
+    lowTime: { LOW: "විනාඩි 5කට වඩා අඩුයි", LAST: "විනාඩි 1කට වඩා අඩුයි" },
   },
   sheet: {
     subtitle: (n, marks) => `ප්‍රශ්න ${n} · ලකුණු ${marks}`,

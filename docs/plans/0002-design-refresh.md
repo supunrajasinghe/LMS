@@ -9,7 +9,7 @@ laptop widths in English, Sinhala, light and dark, and before/after pictures.
 | 1 | Colours and basics: tokens, buttons, inputs, cards, labels, titles, logo and app icon | Done |
 | 2 | Student website matches the app: "Next up" first, tabs in Exams, clearer month cards. Home data comes from one function for both (`src/lib/student-home.ts`) | Done |
 | 3 | Student app: Home, Classes, Exams, Payments, Profile, loading and empty screens. A screen shows its outline while it loads, and an empty one says what comes there | Done |
-| 4 | Exam screens in both: timer, answer buttons, results | |
+| 4 | Exam screens in both: the clock in a blue bar with progress, amber in the last 5 minutes and red in the last one; bigger answer buttons; results with counts and a "To revise" filter. On a phone the paper's buttons cover the website's bottom menu. `clock`, `timeLevel`, `lineResult` and `countResults` are shared by both | Done |
 | 5 | Public pages: home page top with the teacher's photo, schedule, free papers, login. Needs a teacher photo, and a logo if there is one | |
 | 6 | Teacher area: waiting work first, simpler lists, easier marking and slip approval | |
 
@@ -18,7 +18,7 @@ laptop widths in English, Sinhala, light and dark, and before/after pictures.
 - `primary` (peacock) is for actions, links and the current choice.
 - `hero` is the strong brand block with white text, one per screen, the same in
   both themes. `cta` (marigold) is the button on it: the one next step.
-- Green is active or right, amber (`highlight`) is waiting, red is wrong or
+- Green is active or right, amber (`highlight`) is waiting or partly right, red is wrong or
   refused. Don't use them for decoration.
 - Text on its background keeps a contrast of at least 4.5 to 1.
 - The values live in `src/app/globals.css`, and in the app in `src/global.css`
