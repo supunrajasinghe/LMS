@@ -32,7 +32,7 @@ function Tile({ batchId, tile, payable, t, lang }: { batchId: string; tile: Mont
       <div className="rounded-xl border border-highlight/40 bg-highlight/10 p-3.5">
         <Clock className="size-5 text-highlight-foreground" />
         <p className="mt-2 font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">{t.classes.slipWaiting}</p>
+        <p className="text-xs break-words text-muted-foreground">{t.classes.slipWaiting}</p>
       </div>
     );
   }

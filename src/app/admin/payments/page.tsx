@@ -83,7 +83,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
           <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
             {history.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                   <p className="font-medium">
                     <Link href={`/admin/students/${p.student?.id}`} className="hover:underline">{p.student?.name}</Link>{" "}
                     <span className="font-mono text-xs text-muted-foreground">{p.student?.studentCode}</span>

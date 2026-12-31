@@ -34,12 +34,12 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           </ul>
         </div>
       </aside>
-      <main className="flex flex-col px-4 py-6 sm:px-8">
+      <main className="flex min-w-0 flex-col px-4 py-6 sm:px-8">
         <div className="flex items-center justify-between gap-3">
-          <div className="lg:hidden">
+          <div className="min-w-0 lg:hidden">
             <Logo name={site.name} />
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <LanguageSwitch />
             <ThemeToggle />
           </div>

@@ -61,14 +61,14 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
         ))}
       </dl>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard label={tr("Active cards")} value={cards.filter((c) => c.status === "ACTIVE").length} hint={tr("All months")} icon={CalendarCheck} />
         <StatCard label={tr("Paid")} value={formatLkr(paidTotal)} hint={tr("Not counting refunds")} icon={Wallet} />
         <StatCard label={tr("Average")} value={average === null ? "—" : `${average}%`} hint={tr("{n} marked", { n: graded.length })} icon={ClipboardCheck} />
       </div>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 font-semibold">{tr("Monthly cards")}</h2>
           {byBatch.size === 0 ? (
             <Empty text={tr("No cards yet. Mark a cash payment or approve a slip to open a month.")} />
@@ -123,7 +123,7 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
           )}
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 font-semibold">{tr("Payments")}</h2>
           {payments.length === 0 ? (
             <Empty text={tr("No payments yet.")} />

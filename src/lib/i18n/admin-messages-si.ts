@@ -60,7 +60,7 @@ export const adminMessagesSi: Dict["messages"] = {
     "Choose at least one student": "අවම වශයෙන් එක් සිසුවෙකු තෝරන්න",
     "Choose the month": "මාසය තෝරන්න",
     "One of these batches no longer exists. Reload and choose again.": "මෙම කණ්ඩායම්වලින් එකක් තවදුරටත් නොපවතී. පිටුව නැවත පූරණය කර තෝරන්න.",
-    "One of these students no longer exists. Reload and choose again.": "මෙම සිසුන්ගෙන් කෙනෙකු තවදුරටත් නොසිටී. පිටුව නැවත පූරණය කර තෝරන්න.",
+    "One of these students no longer exists. Reload and choose again.": "මෙම සිසුන්ගෙන් කෙනෙකුගේ ගිණුම තවදුරටත් නැත. පිටුව නැවත පූරණය කර තෝරන්න.",
     // materials
     "Give it a title": "මාතෘකාවක් දෙන්න",
     "Choose a type": "වර්ගයක් තෝරන්න",
