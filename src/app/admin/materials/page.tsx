@@ -6,32 +6,33 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
+import { AUDIENCES, audienceLabel, type Audience } from "@/lib/audience";
 import { listAdminMaterials } from "@/lib/materials/admin";
-import { monthLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
-import { MATERIAL_TYPE_LABELS, type Visibility } from "@/models/Material";
+import { MATERIAL_TYPE_LABELS } from "@/models/Material";
 
 export const metadata: Metadata = { title: "Materials" };
 
-const TABS: { label: string; value?: Visibility }[] = [
+const TABS: { label: string; value?: Audience }[] = [
   { label: "All" },
-  { label: "Paid", value: "PAID" },
+  { label: "Batches", value: "PAID" },
+  { label: "Chosen students", value: "STUDENTS" },
   { label: "Free", value: "PUBLIC" },
 ];
 
 export default async function AdminMaterialsPage({ searchParams }: PageProps<"/admin/materials">) {
   await requireRole("ADMIN", "/admin/materials");
   const sp = await searchParams;
-  const visibility = sp.visibility === "PAID" || sp.visibility === "PUBLIC" ? sp.visibility : undefined;
+  const visibility = AUDIENCES.find((a) => a === sp.visibility);
   const rows = await listAdminMaterials({ visibility });
   return (
     <>
-      <PageHeader title="Materials" description="Tutes, papers and lessons — free on the home page, or paid for a batch and month.">
+      <PageHeader title="Materials" description="Tutes, papers and lessons — for batches, chosen students, or everyone.">
         <Button asChild>
           <Link href="/admin/materials/new"><Plus /> Add material</Link>
         </Button>
       </PageHeader>
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link
             key={t.label}
@@ -58,7 +59,7 @@ export default async function AdminMaterialsPage({ searchParams }: PageProps<"/a
                   {m.visibility === "PUBLIC" ? (
                     <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge>
                   ) : (
-                    <span>{m.batchTitle} · {m.month ? monthLabel(m.month, "short") : ""}</span>
+                    <span>{audienceLabel(m)}</span>
                   )}
                   {m.year && <span>· {m.year}</span>}
                   {!m.isPublished && <span>· hidden</span>}

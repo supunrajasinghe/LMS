@@ -1,6 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { hasActiveCard } from "@/lib/cards/service";
+import { batchIdsOf } from "@/lib/audience";
 import { connectDb } from "@/lib/db/mongoose";
 import { storage } from "@/lib/storage";
 import { Exam, type ExamDoc } from "@/models/Exam";
@@ -26,11 +27,6 @@ export async function loadExam(id: string): Promise<ExamLean | null> {
   if (!isId(id)) return null;
   await connectDb();
   return Exam.findById(id).lean<ExamLean>();
-}
-
-/** Every batch a paid paper belongs to. Papers from before D-48 have one, in `batchId`. */
-export function batchIdsOf(exam: { batchId?: unknown; batchIds?: unknown[] | null }): string[] {
-  return exam.batchIds?.length ? exam.batchIds.map(String) : exam.batchId ? [String(exam.batchId)] : [];
 }
 
 /**

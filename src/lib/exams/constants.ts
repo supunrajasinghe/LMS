@@ -3,11 +3,6 @@ export const EXAM_TYPES = ["MCQ", "ESSAY", "SHEET"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
 /** Teacher-area names; the student area uses the dictionaries. */
 export const EXAM_TYPE_LABELS: Record<ExamType, string> = { MCQ: "MCQ", ESSAY: "Essay", SHEET: "Answer sheet" };
-/** Who can open a paper: every student, the card holders of its batches, or chosen students (plan 0001 D-48). */
-export const EXAM_VISIBILITIES = ["PUBLIC", "PAID", "STUDENTS"] as const;
-export type ExamVisibility = (typeof EXAM_VISIBILITIES)[number];
-export const MAX_EXAM_BATCHES = 30;
-export const MAX_EXAM_STUDENTS = 1000;
 export const SUBMISSION_STATUSES = ["IN_PROGRESS", "SUBMITTED", "GRADED"] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 

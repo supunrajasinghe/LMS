@@ -1,10 +1,11 @@
 import { CheckCircle2, Clock, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Files, Lessons } from "@/components/dashboard/materials";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
-import { studentClasses, type MonthTile } from "@/lib/classes/queries";
+import { givenMaterials, studentClasses, type MonthTile } from "@/lib/classes/queries";
 import type { Dict, Lang } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { formatLkr, monthLabel, payableMonths } from "@/lib/months";
@@ -49,7 +50,9 @@ function Tile({ batchId, tile, payable, t, lang }: { batchId: string; tile: Mont
 
 export default async function ClassesPage() {
   const user = await requireRole("STUDENT", "/dashboard/classes");
-  const [batches, t, lang] = await Promise.all([studentClasses(user.id, user.examYear), getT(), getLang()]);
+  const [batches, given, t, lang] = await Promise.all([studentClasses(user.id, user.examYear), givenMaterials(user.id), getT(), getLang()]);
+  const lessons = given.filter((m) => m.type === "VIDEO");
+  const files = given.filter((m) => m.type !== "VIDEO");
   const payable = new Set(payableMonths());
   const mine = batches.filter((b) => b.mine);
   const others = batches.filter((b) => !b.mine);
@@ -73,8 +76,18 @@ export default async function ClassesPage() {
   return (
     <>
       <PageHeader title={t.classes.title} description={t.classes.description} />
-      {batches.length === 0 && (
+      {batches.length === 0 && given.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{t.classes.none}</p>
+      )}
+      {given.length > 0 && (
+        <section className="mb-8">
+          <h2 className="font-semibold">{t.classes.given}</h2>
+          <p className="mb-3 text-sm text-muted-foreground">{t.classes.givenHint}</p>
+          <div className="space-y-4">
+            {files.length > 0 && <Files files={files} />}
+            {lessons.length > 0 && <Lessons lessons={lessons} />}
+          </div>
+        </section>
       )}
       <div className="space-y-4">{section(mine)}</div>
       {others.length > 0 && (

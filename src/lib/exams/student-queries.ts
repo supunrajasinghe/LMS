@@ -5,9 +5,10 @@ import { Batch } from "@/models/Batch";
 import { Exam } from "@/models/Exam";
 import { StudentCard } from "@/models/StudentCard";
 import { Submission } from "@/models/Submission";
-import type { ExamType, ExamVisibility, SubmissionStatus } from "./constants";
+import type { ExamType, SubmissionStatus } from "./constants";
 import { percent } from "./grading";
-import { batchIdsOf } from "./service";
+import { batchIdsOf, type Audience } from "@/lib/audience";
+import { inBatches } from "@/lib/audience-server";
 import { resultsReleased, sheetPhase } from "./sheet";
 import { closeExpiredAttempts } from "./attempts";
 
@@ -15,7 +16,7 @@ export type StudentExamRow = {
   id: string;
   title: string;
   type: ExamType;
-  visibility: ExamVisibility;
+  visibility: Audience;
   /** Of several batches, the one the student belongs to. */
   batchTitle: string | null;
   month: string | null;
@@ -48,10 +49,6 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
   const cards = await StudentCard.find({ studentId: sid }, { batchId: 1, month: 1, status: 1 }).lean();
   const active = new Set(cards.filter((c) => c.status === "ACTIVE").map((c) => `${c.batchId}:${c.month}`));
   const mine = new Set(cards.map((c) => String(c.batchId)));
-  const inBatches = (ids: string[]) => {
-    const some = { $in: ids.map((id) => new Types.ObjectId(id)) };
-    return [{ visibility: "PAID", batchId: some }, { visibility: "PAID", batchIds: some }];
-  };
 
   let q: Record<string, unknown>;
   if (filter.batchId && filter.month) {
@@ -78,7 +75,7 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
       id: String(e._id),
       title: e.title,
       type: e.type as ExamType,
-      visibility: e.visibility as ExamVisibility,
+      visibility: e.visibility as Audience,
       batchTitle: shown ? (titles.get(shown) ?? null) : null,
       month: e.month ?? null,
       durationMinutes: e.durationMinutes,

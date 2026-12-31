@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AudiencePicker } from "@/components/admin/audience-picker";
 import { Field } from "@/components/auth/field";
 import { FormAlert } from "@/components/auth/form-alert";
 import { FileUpload } from "@/components/uploads/file-upload";
@@ -11,81 +12,67 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/forms/state";
-import { createMaterialAction } from "@/lib/materials/actions";
-import { monthLabel } from "@/lib/months";
+import { createMaterialAction, updateMaterialAction } from "@/lib/materials/actions";
+import type { EditableMaterial } from "@/lib/materials/admin";
 import type { UploadResult } from "@/lib/uploads/client";
-import { cn } from "@/lib/utils";
 import { MATERIAL_TYPE_LABELS, MATERIAL_TYPES } from "@/lib/materials/constants";
 
-type Props = { batches: { id: string; title: string }[]; months: string[]; defaultMonth: string };
+type Props = { material?: EditableMaterial; batches: { id: string; title: string }[]; months: string[]; defaultMonth: string };
 
-export function MaterialForm(props: Props) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(createMaterialAction, {});
+export function MaterialForm({ material, ...lists }: Props) {
+  const save = material ? updateMaterialAction : createMaterialAction;
+  // `id` stays the last saved one, so a refused save after it keeps the uploaded file.
+  const [state, action, pending] = useActionState<ActionState, FormData>(async (prev, form) => ({ id: prev.id, ...(await save(prev, form)) }), {});
+  const [isFree, setFree] = useState(material?.visibility === "PUBLIC");
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message);
   }, [state]);
-  // Each successful save remounts the fields (keeping visibility/batch/month).
-  return <MaterialFields key={state.ok ? `ok-${state.message}` : "form"} {...props} state={state} action={action} pending={pending} />;
-}
-
-function MaterialFields({
-  batches,
-  months,
-  defaultMonth,
-  state,
-  action,
-  pending,
-}: Props & { state: ActionState; action: (f: FormData) => void; pending: boolean }) {
-  const v = state.values ?? {};
-  const err = state.fieldErrors ?? {};
-  const [visibility, setVisibility] = useState(v.visibility || "PAID");
-  const [type, setType] = useState(v.type || "TUTE");
-  const [file, setFile] = useState<UploadResult | null>(null);
+  // A file stays in its bucket (public or private), so an uploaded one can't move between free and paid.
+  const fixedFree = material?.hasFile && material.visibility === "PUBLIC";
 
   return (
     <form action={action} className="space-y-5" noValidate>
       <FormAlert message={state.error} />
-
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
-        {(["PAID", "PUBLIC"] as const).map((vis) => (
-          <button
-            key={vis}
-            type="button"
-            onClick={() => {
-              setVisibility(vis);
-              setFile(null); // the file lives in the other bucket: upload again
-            }}
-            className={cn(
-              "rounded-lg px-3 py-2 text-sm font-medium transition",
-              visibility === vis ? "bg-card shadow-sm" : "text-muted-foreground",
-            )}
-          >
-            {vis === "PAID" ? "Paid — for a batch & month" : "Free — on the home page"}
-          </button>
-        ))}
-      </div>
-      <input type="hidden" name="visibility" value={visibility} />
-
-      {visibility === "PAID" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="batchId" label="Batch" error={err.batchId}>
-            <NativeSelect id="batchId" name="batchId" defaultValue={v.batchId ?? ""} aria-invalid={Boolean(err.batchId)}>
-              <option value="" disabled>Choose batch</option>
-              {batches.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-            </NativeSelect>
-          </Field>
-          <Field id="month" label="Month" error={err.month}>
-            <NativeSelect id="month" name="month" defaultValue={v.month || defaultMonth} aria-invalid={Boolean(err.month)}>
-              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-            </NativeSelect>
-          </Field>
-        </div>
+      <input type="hidden" name="id" value={material?.id ?? ""} />
+      {fixedFree ? (
+        <p className="rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          Free for everyone, on the home page. To make it paid, add the file again and delete this one.
+          <input type="hidden" name="visibility" value="PUBLIC" />
+        </p>
+      ) : (
+        <AudiencePicker
+          {...lists}
+          legend="Who can open this?"
+          saved={material}
+          errors={state.fieldErrors ?? {}}
+          free={material?.hasFile ? null : { label: "Everyone (free)", hint: "Anyone, on the home page. No account needed." }}
+          onVisibility={(v) => setFree(v === "PUBLIC")}
+        />
       )}
+      {/* Each save starts the fields again; who can open it stays for the next upload. */}
+      <MaterialFields key={state.id ?? "form"} material={material} isFree={isFree} state={state} />
+      <Button type="submit" disabled={pending} className="h-11 w-full sm:w-auto">
+        {pending && <Loader2 className="animate-spin" />} {material ? "Save changes" : "Save material"}
+      </Button>
+    </form>
+  );
+}
 
+function MaterialFields({ material, isFree, state }: { material?: EditableMaterial; isFree: boolean; state: ActionState }) {
+  const v: Record<string, string | undefined> = state.values ?? (material && { title: material.title, description: material.description, type: material.type, year: material.year, videoUrl: material.videoUrl }) ?? {};
+  const err = state.fieldErrors ?? {};
+  const [type, setType] = useState(v.type || "TUTE");
+  const [upload, setUpload] = useState<{ file: UploadResult; isFree: boolean } | null>(null);
+  // The file lives in one bucket: switching between free and paid needs a new upload.
+  const file = upload?.isFree === isFree ? upload.file : null;
+  const types = material ? MATERIAL_TYPES.filter((t) => (t === "VIDEO") === (material.type === "VIDEO")) : MATERIAL_TYPES;
+
+  return (
+    <>
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
         <Field id="type" label="Type" error={err.type}>
           <NativeSelect id="type" name="type" value={type} onChange={(e) => setType(e.target.value)}>
-            {MATERIAL_TYPES.map((t) => <option key={t} value={t}>{MATERIAL_TYPE_LABELS[t]}</option>)}
+            {types.map((t) => <option key={t} value={t}>{MATERIAL_TYPE_LABELS[t]}</option>)}
           </NativeSelect>
         </Field>
         <Field id="year" label="Paper year" error={err.year}>
@@ -94,36 +81,34 @@ function MaterialFields({
       </div>
 
       <Field id="title" label="Title" error={err.title}>
-        <Input id="title" name="title" defaultValue={state.ok ? "" : v.title} placeholder="Unit 3 — Constitutions (tute)" className="h-11 bg-card" aria-invalid={Boolean(err.title)} />
+        <Input id="title" name="title" defaultValue={v.title} placeholder="Unit 3 — Constitutions (tute)" className="h-11 bg-card" aria-invalid={Boolean(err.title)} />
       </Field>
       <Field id="description" label="Description (optional)" error={err.description}>
-        <Textarea id="description" name="description" defaultValue={state.ok ? "" : v.description} rows={2} className="bg-card" />
+        <Textarea id="description" name="description" defaultValue={v.description} rows={2} className="bg-card" />
       </Field>
 
       {type === "VIDEO" ? (
-        <Field id="videoUrl" label="YouTube link" error={err.videoUrl} hint={visibility === "PAID" ? "Use an Unlisted video: students only see it after their card is active." : undefined}>
-          <Input id="videoUrl" name="videoUrl" defaultValue={state.ok ? "" : v.videoUrl} placeholder="https://youtu.be/…" className="h-11 bg-card" aria-invalid={Boolean(err.videoUrl)} />
+        <Field id="videoUrl" label="YouTube link" error={err.videoUrl} hint={isFree ? undefined : "Use an Unlisted video, so it can't be found on YouTube."}>
+          <Input id="videoUrl" name="videoUrl" defaultValue={v.videoUrl} placeholder="https://youtu.be/…" className="h-11 bg-card" aria-invalid={Boolean(err.videoUrl)} />
         </Field>
+      ) : material ? (
+        <p className="text-sm text-muted-foreground">File: <span className="font-medium text-foreground">{material.fileName ?? "none"}</span>. To change the file, add it as a new material.</p>
       ) : (
         <Field id="r2Key" label="File" error={err.r2Key}>
           <FileUpload
-            key={visibility}
+            key={String(isFree)}
             intent="material"
-            visibility={visibility}
+            visibility={isFree ? "PUBLIC" : "PAID"}
             accept=".pdf,.docx,.pptx,image/*"
             label="Choose a PDF, Word, PowerPoint or image"
             hint="Up to 60 MB"
             invalid={Boolean(err.r2Key)}
-            onChange={setFile}
+            onChange={(f) => setUpload(f && { file: f, isFree })}
           />
           <input type="hidden" name="r2Key" value={file?.key ?? ""} />
           <input type="hidden" name="fileName" value={file?.fileName ?? ""} />
         </Field>
       )}
-
-      <Button type="submit" disabled={pending} className="h-11 w-full sm:w-auto">
-        {pending && <Loader2 className="animate-spin" />} Save material
-      </Button>
-    </form>
+    </>
   );
 }

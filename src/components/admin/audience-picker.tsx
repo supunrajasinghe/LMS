@@ -5,46 +5,63 @@ import { useEffect, useState } from "react";
 import { Field } from "@/components/auth/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import type { EditableExam } from "@/lib/exams/admin-queries";
-import type { ExamVisibility } from "@/lib/exams/constants";
+import type { Audience } from "@/lib/audience";
 import { monthLabel } from "@/lib/months";
 import { searchStudentsAction } from "@/lib/students/actions";
 import type { StudentHit } from "@/lib/students/queries";
 import { cn } from "@/lib/utils";
 
-const CHOICES: { value: ExamVisibility; label: string; hint: string }[] = [
-  { value: "PAID", label: "Batches", hint: "Students with an active card for the month, in any of the batches you tick." },
-  { value: "STUDENTS", label: "Chosen students", hint: "Only the students you tick can see it. They don't need a card." },
-  { value: "PUBLIC", label: "All students (free)", hint: "Every student with an account." },
+const CHOICES: { value: Audience; label: string }[] = [
+  { value: "PAID", label: "Batches" },
+  { value: "STUDENTS", label: "Chosen students" },
+  { value: "PUBLIC", label: "All students (free)" },
 ];
-
-type Props = {
-  exam?: EditableExam;
-  batches: { id: string; title: string }[];
-  months: string[];
-  month: string;
-  errors: Record<string, string>;
+const HINTS: Record<Audience, string> = {
+  PAID: "Students with an active card for the month, in any of the batches you tick.",
+  STUDENTS: "Only the students you tick can see it. They don't need a card.",
+  PUBLIC: "Every student with an account.",
 };
 
-/** "Who can open this paper?" (plan 0001 D-48). Kept in state, so a refused save loses nothing. */
-export function AudiencePicker({ exam, batches, months, month, errors }: Props) {
-  const [visibility, setVisibility] = useState<ExamVisibility>(exam?.visibility ?? "PAID");
-  const [batchIds, setBatchIds] = useState<string[]>(exam?.batchIds ?? []);
-  const [students, setStudents] = useState<StudentHit[]>(exam?.students ?? []);
+type Props = {
+  legend: string;
+  /** What is saved now, when editing. */
+  saved?: { visibility: Audience; batchIds: string[]; students: StudentHit[]; month: string };
+  batches: { id: string; title: string }[];
+  months: string[];
+  defaultMonth: string;
+  errors: Record<string, string>;
+  /** Other words for the free choice; null leaves it out. */
+  free?: { label: string; hint: string } | null;
+  onVisibility?: (v: Audience) => void;
+  /** Shown under the chosen students. */
+  studentsNote?: string;
+};
+
+/** "Who can open this?" (plan 0001 D-48, D-49). Kept in state, so a refused save loses nothing. */
+export function AudiencePicker({ legend, saved, batches, months, defaultMonth, errors, free, onVisibility, studentsNote }: Props) {
+  const [visibility, setVisibility] = useState<Audience>(saved?.visibility ?? "PAID");
+  const [batchIds, setBatchIds] = useState<string[]>(saved?.batchIds ?? []);
+  const [students, setStudents] = useState<StudentHit[]>(saved?.students ?? []);
+  const [month, setMonth] = useState(saved?.month || defaultMonth);
+  const choices = CHOICES.filter((c) => c.value !== "PUBLIC" || free !== null);
+  const choose = (v: Audience) => {
+    setVisibility(v);
+    onVisibility?.(v);
+  };
   const toggleBatch = (id: string) => setBatchIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const toggleStudent = (s: StudentHit) => setStudents((list) => (list.some((x) => x.id === s.id) ? list.filter((x) => x.id !== s.id) : [...list, s]));
 
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-1.5 text-sm font-medium">Who can open this paper?</legend>
-      <div className="grid gap-1 rounded-xl bg-muted p-1 sm:grid-cols-3">
-        {CHOICES.map((c) => (
-          <button key={c.value} type="button" aria-pressed={visibility === c.value} onClick={() => setVisibility(c.value)} className={cn("rounded-lg px-3 py-2 text-sm font-medium transition", visibility === c.value ? "bg-card shadow-sm" : "text-muted-foreground")}>
-            {c.label}
+      <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
+      <div className={cn("grid gap-1 rounded-xl bg-muted p-1", choices.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+        {choices.map((c) => (
+          <button key={c.value} type="button" aria-pressed={visibility === c.value} onClick={() => choose(c.value)} className={cn("rounded-lg px-3 py-2 text-sm font-medium transition", visibility === c.value ? "bg-card shadow-sm" : "text-muted-foreground")}>
+            {(c.value === "PUBLIC" && free?.label) || c.label}
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">{CHOICES.find((c) => c.value === visibility)!.hint}</p>
+      <p className="text-xs text-muted-foreground">{(visibility === "PUBLIC" && free?.hint) || HINTS[visibility]}</p>
       <input type="hidden" name="visibility" value={visibility} />
       <input type="hidden" name="batchIds" value={batchIds.join(",")} />
       <input type="hidden" name="studentIds" value={students.map((s) => s.id).join(",")} />
@@ -65,18 +82,18 @@ export function AudiencePicker({ exam, batches, months, month, errors }: Props) 
             {errors.batchIds && <p className="text-sm text-destructive">{errors.batchIds}</p>}
           </div>
           <Field id="month" label="Month" error={errors.month}>
-            <NativeSelect id="month" name="month" defaultValue={month}>
-              {[...new Set([...(exam?.month ? [exam.month] : []), ...months])].sort().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+            <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)}>
+              {[...new Set([...(saved?.month ? [saved.month] : []), ...months])].sort().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
             </NativeSelect>
           </Field>
         </div>
       )}
-      {visibility === "STUDENTS" && <StudentPicker students={students} onToggle={toggleStudent} error={errors.studentIds} started={(exam?.attempts ?? 0) > 0} />}
+      {visibility === "STUDENTS" && <StudentPicker students={students} onToggle={toggleStudent} error={errors.studentIds} note={studentsNote} />}
     </fieldset>
   );
 }
 
-function StudentPicker({ students, onToggle, error, started }: { students: StudentHit[]; onToggle: (s: StudentHit) => void; error?: string; started: boolean }) {
+function StudentPicker({ students, onToggle, error, note }: { students: StudentHit[]; onToggle: (s: StudentHit) => void; error?: string; note?: string }) {
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ q: string; hits: StudentHit[] } | null>(null);
   const term = q.trim();
@@ -99,7 +116,7 @@ function StudentPicker({ students, onToggle, error, started }: { students: Stude
       <Field id="student-search" label="Find students" error={error}>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          {/* Enter would save the whole paper. */}
+          {/* Enter would save the whole form. */}
           <Input id="student-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} placeholder="Name, mobile, email or STU- code" className="h-11 bg-card pl-9" autoComplete="off" aria-invalid={Boolean(error)} />
           {searching && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
         </div>
@@ -127,7 +144,7 @@ function StudentPicker({ students, onToggle, error, started }: { students: Stude
             ))}
           </ul>
         )}
-        {started && <p className="mt-2 text-xs text-muted-foreground">A student who already started this paper keeps it, even when removed here.</p>}
+        {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
       </div>
     </div>
   );

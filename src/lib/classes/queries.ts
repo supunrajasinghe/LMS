@@ -1,9 +1,11 @@
 import "server-only";
 import { Types } from "mongoose";
+import type { GivenMaterials } from "@/lib/api/types";
+import { inBatches } from "@/lib/audience-server";
 import { connectDb } from "@/lib/db/mongoose";
 import { currentMonth } from "@/lib/months";
 import { Batch } from "@/models/Batch";
-import { Material, type MaterialType } from "@/models/Material";
+import { Material, type MaterialDoc, type MaterialType } from "@/models/Material";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
 
 export type MonthTile = { month: string; status: CardStatus | "LOCKED"; items: number };
@@ -21,6 +23,9 @@ export async function studentClasses(studentId: string, examYear: string | null 
     StudentCard.find({ studentId: sid }).lean(),
     Material.aggregate<{ _id: { batchId: Types.ObjectId; month: string }; n: number }>([
       { $match: { visibility: "PAID", isPublished: true } },
+      // Every batch of the item; older ones have only `batchId`.
+      { $set: { batchId: { $ifNull: ["$batchIds", ["$batchId"]] } } },
+      { $unwind: "$batchId" },
       { $group: { _id: { batchId: "$batchId", month: "$month" }, n: { $sum: 1 } } },
     ]),
   ]);
@@ -66,26 +71,46 @@ export type MonthMaterial = {
   videoUrl: string | null;
 };
 
+const toMonthMaterial = (d: Omit<MaterialDoc, "createdAt" | "updatedAt"> & { _id: Types.ObjectId }): MonthMaterial => ({
+  id: String(d._id),
+  title: d.title,
+  description: d.description ?? "",
+  type: d.type as MaterialType,
+  fileName: d.fileName ?? null,
+  fileSize: d.fileSize ?? null,
+  hasFile: Boolean(d.r2Key),
+  videoUrl: d.videoUrl ?? null,
+});
+
+const ofMonth = (batchId: string, month: string) => ({ isPublished: true, month, $or: inBatches([batchId]) });
+
 /** Paid, published materials of one batch + month. Callers check the card first. */
 export async function monthMaterials(batchId: string, month: string): Promise<MonthMaterial[]> {
   await connectDb();
-  const docs = await Material.find({ visibility: "PAID", isPublished: true, batchId, month }).sort({ type: 1, createdAt: 1 }).lean();
-  return docs.map((d) => ({
-    id: String(d._id),
-    title: d.title,
-    description: d.description ?? "",
-    type: d.type as MaterialType,
-    fileName: d.fileName ?? null,
-    fileSize: d.fileSize ?? null,
-    hasFile: Boolean(d.r2Key),
-    videoUrl: d.videoUrl ?? null,
-  }));
+  const docs = await Material.find(ofMonth(batchId, month), { studentIds: 0 }).sort({ type: 1, createdAt: 1 }).lean();
+  return docs.map(toMonthMaterial);
 }
 
 export async function countMonthMaterials(batchId: string, month: string): Promise<number> {
   await connectDb();
-  return Material.countDocuments({ visibility: "PAID", isPublished: true, batchId, month });
+  return Material.countDocuments(ofMonth(batchId, month));
 }
+
+/** Tutes and lessons the teacher gave this student by name, newest first (D-49). */
+export async function givenMaterials(studentId: string): Promise<MonthMaterial[]> {
+  await connectDb();
+  const docs = await Material.find({ visibility: "STUDENTS", isPublished: true, studentIds: new Types.ObjectId(studentId) }, { studentIds: 0 })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return docs.map(toMonthMaterial);
+}
+
+/** The same lists as the app gets them. */
+export const lessonsAndFiles = (items: MonthMaterial[]): GivenMaterials => ({
+  lessons: items.filter((m) => m.type === "VIDEO").map(({ id, title, description, videoUrl }) => ({ id, title, description, videoUrl })),
+  files: items.filter((m) => m.type !== "VIDEO").map(({ id, title, type, fileSize, hasFile }) => ({ id, title, type, fileSize, hasFile })),
+});
 
 export async function studentCardStats(studentId: string, month: string) {
   await connectDb();

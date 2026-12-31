@@ -4,7 +4,8 @@ import { payableMonths } from "@/lib/months";
 import { StudentCard } from "@/models/StudentCard";
 import { linesOf, myAttempt, sectionsOf, writtenMarksOf } from "./attempts";
 import { percent } from "./grading";
-import { batchIdsOf, canAccessExam, ExamNotFoundError, findSubmission, loadExam, type ExamLean } from "./service";
+import { batchIdsOf } from "@/lib/audience";
+import { canAccessExam, ExamNotFoundError, findSubmission, loadExam, type ExamLean } from "./service";
 import { gradeSheet, readAnswers, resultsReleased, sheetDeadline, sheetPhase, sheetTotal, type SheetQuestion } from "./sheet";
 import { isMissed, type StudentExamRow } from "./student-queries";
 

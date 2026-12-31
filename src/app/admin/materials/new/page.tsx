@@ -15,17 +15,11 @@ export default async function NewMaterialPage() {
   const months = [-2, -1, 0, 1, 2, 3].map((d) => addMonths(now, d));
   return (
     <>
-      <PageHeader title="Add material" description="Paid items unlock for students with an active card for that batch and month.">
+      <PageHeader title="Add material" description="A tute, paper or lesson for batches, chosen students, or everyone.">
         <Link href="/admin/materials" className="text-sm text-muted-foreground hover:text-foreground">← All materials</Link>
       </PageHeader>
       <div className="max-w-2xl rounded-2xl border bg-card p-5 sm:p-6">
-        {batches.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Create a batch first on the <Link href="/admin/batches" className="text-primary underline">Batches</Link> page.
-          </p>
-        ) : (
-          <MaterialForm batches={batches.map((b) => ({ id: b.id, title: b.title }))} months={months} defaultMonth={now} />
-        )}
+        <MaterialForm batches={batches.map((b) => ({ id: b.id, title: b.title }))} months={months} defaultMonth={now} />
       </div>
     </>
   );

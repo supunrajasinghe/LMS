@@ -75,14 +75,20 @@ export type ClassBatch = {
   months: { month: string; status: MonthStatus; items: number }[];
 };
 
+export type Lesson = { id: string; title: string; description: string; videoUrl: string | null };
+export type ClassFile = { id: string; title: string; type: MaterialType; fileSize: number | null; hasFile: boolean };
+
+/** Given to this student by name, no card needed (D-49). */
+export type GivenMaterials = { lessons: Lesson[]; files: ClassFile[] };
+
 /** Without an active card only the number of items is told. */
 export type ClassMonth = { batchTitle: string; month: string } & (
   | { locked: true; items: number; waiting: boolean; payable: boolean }
   | {
       locked: false;
-      lessons: { id: string; title: string; description: string; videoUrl: string | null }[];
+      lessons: Lesson[];
       exams: ExamRow[];
-      files: { id: string; title: string; type: MaterialType; fileSize: number | null; hasFile: boolean }[];
+      files: ClassFile[];
     }
 );
 

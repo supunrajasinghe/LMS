@@ -49,7 +49,7 @@ test.beforeAll(async ({ request }) => {
 test("every student route needs the token", async ({ request }) => {
   const id = String(new ObjectId());
   for (const [method, path] of [
-    ["GET", "home"], ["GET", "classes"], ["GET", `classes/${id}/${PAID}`], ["GET", "exams"], ["GET", `exams/${id}`], ["GET", "payments"], ["GET", `files/exam/${id}`],
+    ["GET", "home"], ["GET", "classes"], ["GET", "given"], ["GET", `classes/${id}/${PAID}`], ["GET", "exams"], ["GET", `exams/${id}`], ["GET", "payments"], ["GET", `files/exam/${id}`],
     ["POST", `exams/${id}/start`], ["PUT", `exams/${id}/answers/0`], ["POST", `exams/${id}/submit`], ["POST", `exams/${id}/essay`], ["POST", "payments/slips"],
   ] as const) {
     expect([path, await call(request, method, path, "", method === "GET" ? undefined : {}).then((r) => [r.status, r.error?.code])], path).toEqual([path, [401, "SIGNED_OUT"]]);

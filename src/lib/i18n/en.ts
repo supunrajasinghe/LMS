@@ -44,6 +44,8 @@ export const en = {
     description: "Each month unlocks when your card for that month is active.",
     none: "No classes are open yet.",
     others: "Other batches",
+    given: "For you",
+    givenHint: "Your teacher gave you these. You don't need a card for them.",
     perMonth: (fee: string) => `${fee} / month`,
     open: "Open →",
     slipWaiting: "Slip waiting for approval",

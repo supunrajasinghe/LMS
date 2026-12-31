@@ -2,7 +2,7 @@ import { ApiError, requireStudent, route } from "@/lib/api/http";
 import type { ClassMonth } from "@/lib/api/types";
 import { getBatch } from "@/lib/batches/queries";
 import { cardStatus } from "@/lib/cards/queries";
-import { countMonthMaterials, monthMaterials } from "@/lib/classes/queries";
+import { countMonthMaterials, lessonsAndFiles, monthMaterials } from "@/lib/classes/queries";
 import { listStudentExams } from "@/lib/exams/student-queries";
 import { examRow } from "@/lib/exams/student-view";
 import { isMonthKey, payableMonths } from "@/lib/months";
@@ -22,8 +22,7 @@ export const GET = route(async (req, ctx: RouteContext<"/api/v1/classes/[batchId
   return {
     ...base,
     locked: false,
-    lessons: items.filter((m) => m.type === "VIDEO").map(({ id, title, description, videoUrl }) => ({ id, title, description, videoUrl })),
+    ...lessonsAndFiles(items),
     exams: exams.map(examRow),
-    files: items.filter((m) => m.type !== "VIDEO").map(({ id, title, type, fileSize, hasFile }) => ({ id, title, type, fileSize, hasFile })),
   };
 });

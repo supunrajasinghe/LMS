@@ -4,6 +4,7 @@ import "server-only";
  * routes and the app's /api/v1/files. Private files get a 5-minute signed URL.
  */
 import { Types } from "mongoose";
+import { batchIdsOf } from "@/lib/audience";
 import { hasActiveCard } from "@/lib/cards/service";
 import { connectDb } from "@/lib/db/mongoose";
 import { canAccessExam, isId, loadExam, type Viewer } from "@/lib/exams/service";
@@ -48,9 +49,13 @@ const material: Opener = async (id, viewer) => {
     return { url: storage().publicUrl(m.r2Key), key: m.r2Key, fileName: m.fileName ?? null };
   }
   if (!viewer) throw new FileError(401, "Log in to open this file");
+  if (viewer.role !== "ADMIN" && m.visibility === "STUDENTS") {
+    // A tute for other students is not theirs to know about.
+    if (!m.isPublished || !(m.studentIds ?? []).some((s) => String(s) === viewer.id)) throw notFound();
+    return signed(m.r2Key, m.fileName);
+  }
   const allowed =
-    viewer.role === "ADMIN" ||
-    (viewer.role === "STUDENT" && m.isPublished && (await hasActiveCard(viewer.id, String(m.batchId), m.month ?? "")));
+    viewer.role === "ADMIN" || (viewer.role === "STUDENT" && m.isPublished && (await hasActiveCard(viewer.id, batchIdsOf(m), m.month ?? "")));
   if (!allowed) throw new FileError(403, "Forbidden: no active card for this month");
   return signed(m.r2Key, m.fileName);
 };

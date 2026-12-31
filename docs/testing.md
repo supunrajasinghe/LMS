@@ -34,6 +34,7 @@ matter (plan 0001, D-36):
 | `11-push.spec.ts` | App notifications: who gets them, the five-minute job, once only, forgotten phones |
 | `12-student-app.spec.ts` | The app's install page and the versions it reports |
 | `13-paper-access.spec.ts` | Who can open a paper: several batches, chosen students, all |
+| `14-material-access.spec.ts` | The same for tutes and lessons; editing one that is already uploaded |
 
 ### What it runs against
 

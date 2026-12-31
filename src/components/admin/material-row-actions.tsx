@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,9 @@ export function MaterialRowActions({ id, title, isPublished, openHref }: { id: s
           <a href={openHref} target="_blank" rel="noreferrer"><ExternalLink /></a>
         </Button>
       )}
+      <Button variant="ghost" size="icon-sm" asChild aria-label={`Edit ${title}`}>
+        <Link href={`/admin/materials/${id}`}><Pencil /></Link>
+      </Button>
       <Button
         variant="ghost"
         size="icon-sm"

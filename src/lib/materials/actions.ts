@@ -1,56 +1,58 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import { AUDIENCE_FIELDS, audienceDoc, audienceShape, audienceUnset, missingAudience, refineAudience } from "@/lib/audience-server";
 import { assertRole } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/mongoose";
 import { fieldErrorsOf, pick, type ActionState } from "@/lib/forms/state";
-import { isMonthKey } from "@/lib/months";
 import { storage } from "@/lib/storage";
 import { UploadError, verifyUpload } from "@/lib/uploads/server";
 import { youtubeId } from "@/lib/video";
-import { Batch } from "@/models/Batch";
-import { Material, MATERIAL_TYPES, VISIBILITIES } from "@/models/Material";
+import { Material, MATERIAL_TYPES } from "@/models/Material";
 
-const FIELDS = ["title", "description", "type", "visibility", "batchId", "month", "year", "videoUrl", "r2Key", "fileName"] as const;
+const FIELDS = ["id", "title", "description", "type", ...AUDIENCE_FIELDS, "year", "videoUrl", "r2Key", "fileName"] as const;
 
 const schema = z
   .object({
+    id: z.string().regex(/^([a-f0-9]{24})?$/),
     title: z.string().trim().min(3, "Give it a title").max(200),
     description: z.string().trim().max(2000),
     type: z.enum(MATERIAL_TYPES, { message: "Choose a type" }),
-    visibility: z.enum(VISIBILITIES),
-    batchId: z.string(),
-    month: z.string(),
+    ...audienceShape,
     year: z.string().refine((v) => v === "" || /^(19|20)\d{2}$/.test(v), "Enter a year like 2024"),
     videoUrl: z.string().trim(),
     r2Key: z.string(),
     fileName: z.string().max(200),
   })
   .superRefine((d, ctx) => {
-    if (d.visibility === "PAID") {
-      if (!/^[a-f0-9]{24}$/.test(d.batchId)) ctx.addIssue({ code: "custom", path: ["batchId"], message: "Choose the batch" });
-      if (!isMonthKey(d.month)) ctx.addIssue({ code: "custom", path: ["month"], message: "Choose the month" });
-    }
+    refineAudience(d, ctx);
     if (d.type === "VIDEO") {
       if (!youtubeId(d.videoUrl)) ctx.addIssue({ code: "custom", path: ["videoUrl"], message: "Paste a YouTube link" });
-    } else if (!d.r2Key) {
+    } else if (!d.r2Key && !d.id) {
       ctx.addIssue({ code: "custom", path: ["r2Key"], message: "Upload the file" });
     }
   });
+type MaterialInput = z.infer<typeof schema>;
+
+async function readForm(form: FormData): Promise<{ values: Record<string, string>; d: MaterialInput; problem?: undefined } | { problem: ActionState }> {
+  const values = pick(form, FIELDS);
+  const parsed = schema.safeParse(values);
+  if (!parsed.success) return { problem: { fieldErrors: fieldErrorsOf(parsed.error), values } };
+  await connectDb();
+  const missing = await missingAudience(parsed.data);
+  return missing ? { problem: { fieldErrors: missing, values } } : { values, d: parsed.data };
+}
 
 export async function createMaterialAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const admin = await assertRole("ADMIN");
-  const values = pick(form, FIELDS);
-  const parsed = schema.safeParse(values);
-  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
-  const d = parsed.data;
-  await connectDb();
-  if (d.visibility === "PAID" && !(await Batch.exists({ _id: d.batchId }))) {
-    return { fieldErrors: { batchId: "That batch no longer exists" }, values };
-  }
+  const read = await readForm(form);
+  if (read.problem) return read.problem;
+  const { d, values } = read;
 
   let file: { r2Key: string; fileName: string; fileSize: number; contentType: string | undefined } | null = null;
   if (d.type !== "VIDEO") {
+    if (!d.r2Key) return { fieldErrors: { r2Key: "Upload the file" }, values };
     try {
       const info = await verifyUpload("material", admin.id, d.r2Key, d.visibility);
       file = { r2Key: d.r2Key, fileName: d.fileName || "file", fileSize: info.size, contentType: info.contentType ?? undefined };
@@ -60,24 +62,44 @@ export async function createMaterialAction(_prev: ActionState, form: FormData): 
     }
   }
 
-  await Material.create({
+  const made = await Material.create({
     title: d.title,
     description: d.description,
     type: d.type,
-    visibility: d.visibility,
-    ...(d.visibility === "PAID" ? { batchId: d.batchId, month: d.month } : {}),
+    ...audienceDoc(d),
     ...(d.year ? { year: d.year } : {}),
     ...(d.type === "VIDEO" ? { videoUrl: d.videoUrl } : file),
     isPublished: true,
   });
   revalidatePath("/admin/materials");
   revalidatePath("/");
-  return {
-    ok: true,
-    message: `"${d.title}" added${d.visibility === "PUBLIC" ? " to free materials" : ""}.`,
-    // keep batch/month/visibility for the next upload in the same month
-    values: { visibility: d.visibility, batchId: d.batchId, month: d.month, type: d.type, year: d.year },
-  };
+  // The form keeps who can open it, the type and the year for the next upload.
+  return { ok: true, id: String(made._id), message: `"${d.title}" added${d.visibility === "PUBLIC" ? " to free materials" : ""}.`, values: { type: d.type, year: d.year } };
+}
+
+/** Name, details and who can open it. The file stays; a new one is a new material. */
+export async function updateMaterialAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await assertRole("ADMIN");
+  const read = await readForm(form);
+  if (read.problem) return read.problem;
+  const { d, values } = read;
+  const m = d.id ? await Material.findById(d.id, { type: 1, visibility: 1, r2Key: 1 }).lean() : null;
+  if (!m) return { error: "That material no longer exists.", values };
+  if ((m.type === "VIDEO") !== (d.type === "VIDEO")) return { error: "A video can't become a file, or a file a video.", values };
+  // Free files are in the public bucket: a paid one there could be opened by anyone.
+  if (m.r2Key && (m.visibility === "PUBLIC") !== (d.visibility === "PUBLIC")) return { error: "To move a file between free and paid, add it again and delete this one.", values };
+
+  const unset = { ...audienceUnset(d), ...(d.year ? {} : { year: "" }) };
+  await Material.updateOne(
+    { _id: m._id },
+    {
+      $set: { title: d.title, description: d.description, type: d.type, ...audienceDoc(d), ...(d.year ? { year: d.year } : {}), ...(d.type === "VIDEO" ? { videoUrl: d.videoUrl } : {}) },
+      ...(Object.keys(unset).length ? { $unset: unset } : {}),
+    },
+  );
+  revalidatePath("/admin/materials");
+  revalidatePath("/");
+  redirect("/admin/materials");
 }
 
 export async function setMaterialPublishedAction(id: string, isPublished: boolean): Promise<void> {

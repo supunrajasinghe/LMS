@@ -1,5 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
-import { EXAM_TYPES, EXAM_VISIBILITIES } from "@/lib/exams/constants";
+import { AUDIENCES } from "@/lib/audience";
+import { EXAM_TYPES } from "@/lib/exams/constants";
 import { SHEET_KINDS, WRITING_SPACES } from "@/lib/exams/sheet";
 
 const paidOnly = function (this: { visibility?: string }) {
@@ -42,7 +43,7 @@ const examSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     instructions: { type: String, default: "", maxlength: 4000 },
     type: { type: String, enum: EXAM_TYPES, required: true },
-    visibility: { type: String, enum: EXAM_VISIBILITIES, required: true },
+    visibility: { type: String, enum: AUDIENCES, required: true },
     /** PAID: the first batch, and all of them (D-48). Older papers have only `batchId`; read them with batchIdsOf(). */
     batchId: { type: Schema.Types.ObjectId, ref: "Batch", required: paidOnly },
     batchIds: { type: [Schema.Types.ObjectId], default: undefined },

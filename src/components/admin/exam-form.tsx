@@ -122,7 +122,15 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
         <Field id="instructions" label="Instructions (optional)">
           <Textarea id="instructions" name="instructions" defaultValue={val("instructions")} rows={2} className="bg-card" placeholder={PLACEHOLDERS[type].instructions} />
         </Field>
-        <AudiencePicker exam={exam} batches={batches} months={months} month={val("month") || defaultMonth} errors={err} />
+        <AudiencePicker
+          legend="Who can open this paper?"
+          saved={exam}
+          batches={batches}
+          months={months}
+          defaultMonth={defaultMonth}
+          errors={err}
+          studentsNote={exam?.attempts ? "A student who already started this paper keeps it, even when removed here." : undefined}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="durationMinutes" label={type === "ESSAY" ? "Suggested time (minutes)" : "Time limit (minutes)"} error={err.durationMinutes}>
             <Input id="durationMinutes" name="durationMinutes" inputMode="numeric" defaultValue={val("durationMinutes", PLACEHOLDERS[type].minutes)} className="h-11 bg-card" />

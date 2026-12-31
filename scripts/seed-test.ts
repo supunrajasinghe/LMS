@@ -179,6 +179,17 @@ async function main() {
         materials.push({ _id: id(`VIDEO ${b.title} ${n}`), ...base, type: "VIDEO", title: `Lesson ${i + 1}: ${topic.title}`, description: "Watch this before you open the tute.", videoUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE", createdAt: at(n * 30 - 4) });
       }
     }
+    // One tute for two batches, and a tute and a lesson for a few students (D-49).
+    const extra = async (name: string, topic: (typeof topics)[number], who: Record<string, unknown>) => {
+      const _id = id(name);
+      const r2Key = `materials/${_id}.pdf`;
+      const fileSize = await put("private", r2Key, await pdf(name, "Tute", [{ heading: topic.title, lines: topic.points }]), "application/pdf");
+      materials.push({ _id, ...who, isPublished: true, description: "", type: "TUTE", title: name, r2Key, fileName: `${name}.pdf`, fileSize, contentType: "application/pdf", createdAt: at(-1) });
+    };
+    const few = { visibility: "STUDENTS", studentIds: [demo, ...others.slice(0, 5)].map((s) => s._id) };
+    await extra("Exam tips for Theory and Revision", NOTES.government, { visibility: "PAID", batchId: theory._id, batchIds: [theory._id, revision._id], month: m(0) });
+    await extra("Extra notes — chosen students", NOTES.constitution, few);
+    materials.push({ _id: id("VIDEO chosen"), ...few, isPublished: true, type: "VIDEO", title: "Extra lesson — chosen students", description: "Watch this again before the term test.", videoUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE", createdAt: at(-1) });
     // The free demo materials point at files that were never made.
     for (const free of await Material.find({ visibility: "PUBLIC", r2Key: /^public\// }).lean()) {
       const topic = /[\u0D80-\u0DFF]/.test(free.title) ? NOTES.statesi : pick(Object.values(NOTES), free.title);

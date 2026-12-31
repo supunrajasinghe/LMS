@@ -2,7 +2,7 @@ import "server-only";
 import type { Types } from "mongoose";
 import { closeExpiredAttempts } from "@/lib/exams/attempts";
 import { SUBMIT_GRACE_SECONDS } from "@/lib/exams/constants";
-import { batchIdsOf } from "@/lib/exams/service";
+import { batchIdsOf } from "@/lib/audience";
 import { connectDb } from "@/lib/db/mongoose";
 import { Exam } from "@/models/Exam";
 import { StudentCard } from "@/models/StudentCard";

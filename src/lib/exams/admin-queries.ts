@@ -5,8 +5,8 @@ import { Exam } from "@/models/Exam";
 import { Submission } from "@/models/Submission";
 import { toDateTimeInput } from "@/lib/months";
 import { studentHits, type StudentHit } from "@/lib/students/queries";
-import { MAX_EXAM_STUDENTS, type ExamType, type ExamVisibility } from "./constants";
-import { batchIdsOf } from "./service";
+import { batchIdsOf, MAX_STUDENTS, type Audience } from "@/lib/audience";
+import type { ExamType } from "./constants";
 import { missingKey, questionLine, type SheetKind, type SheetQuestion, type SheetSection } from "./sheet";
 import { closeExpiredAttempts, linesOf, sectionsOf } from "./attempts";
 
@@ -14,7 +14,7 @@ export type AdminExamRow = {
   id: string;
   title: string;
   type: ExamType;
-  visibility: ExamVisibility;
+  visibility: Audience;
   /** PAID */
   batchTitles: string[];
   /** STUDENTS */
@@ -65,7 +65,7 @@ export async function listAdminExams(): Promise<AdminExamRow[]> {
       id: String(e._id),
       title: e.title,
       type: e.type as ExamType,
-      visibility: e.visibility as ExamVisibility,
+      visibility: e.visibility as Audience,
       batchTitles: batchIdsOf(e).map((id) => titles.get(id) ?? "Deleted batch"),
       studentCount: e.studentIds?.length ?? 0,
       month: e.month ?? null,
@@ -101,7 +101,7 @@ export type EditableExam = {
   title: string;
   instructions: string;
   type: ExamType;
-  visibility: ExamVisibility;
+  visibility: Audience;
   batchIds: string[];
   students: StudentHit[];
   month: string;
@@ -129,9 +129,9 @@ export async function getEditableExam(id: string): Promise<EditableExam | null> 
     title: e.title,
     instructions: e.instructions ?? "",
     type: e.type as ExamType,
-    visibility: e.visibility as ExamVisibility,
+    visibility: e.visibility as Audience,
     batchIds: batchIdsOf(e),
-    students: e.studentIds?.length ? await studentHits({ ids: e.studentIds.map(String), limit: MAX_EXAM_STUDENTS }) : [],
+    students: e.studentIds?.length ? await studentHits({ ids: e.studentIds.map(String), limit: MAX_STUDENTS }) : [],
     month: e.month ?? "",
     durationMinutes: e.durationMinutes,
     totalMarks: e.totalMarks ?? null,
