@@ -1,26 +1,23 @@
 import { Megaphone } from "lucide-react";
-import type { AnnouncementRow } from "@/lib/announcements/service";
+import type { Announcement } from "@/lib/api/types";
 import { getLang } from "@/lib/i18n/server";
 import { dayMonth } from "@/lib/months";
 
 /** Unexpired announcements on the student dashboard (D-32). */
-export async function StudentAnnouncements({ posts, heading }: { posts: AnnouncementRow[]; heading: string }) {
-  if (!posts.length) return null;
+export async function StudentAnnouncements({ posts }: { posts: Announcement[] }) {
   const lang = await getLang();
   return (
-    <section aria-labelledby="announcements" className="mb-6 rounded-2xl border border-highlight/40 bg-highlight/10 p-4 sm:p-5">
-      <h2 id="announcements" className="flex items-center gap-2 font-semibold">
-        <Megaphone className="size-4 text-primary" /> {heading}
-      </h2>
-      <ul className="mt-3 space-y-3">
-        {posts.map((p) => (
-          <li key={p.id} className="rounded-xl bg-card p-3 shadow-xs">
-            <p className="font-medium">{p.title}</p>
-            <p className="text-xs text-muted-foreground">{dayMonth(p.createdAt, lang)}{p.batchTitle ? ` · ${p.batchTitle}` : ""}</p>
-            <p className="mt-1.5 whitespace-pre-line text-sm">{p.body}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+      {posts.map((p) => (
+        <li key={p.id} className="flex gap-3 px-4 py-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-highlight/20 text-highlight-foreground"><Megaphone className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{p.title}</p>
+            <p className="mt-0.5 whitespace-pre-line break-words text-sm">{p.body}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{p.batchTitle ? `${p.batchTitle} · ` : ""}{dayMonth(new Date(p.createdAt), lang)}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

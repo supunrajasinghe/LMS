@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Files, Lessons } from "@/components/dashboard/materials";
 import { ExamList } from "@/components/exams/exam-list";
+import { examRow } from "@/lib/exams/student-view";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
@@ -77,7 +78,7 @@ export default async function MonthPage({ params }: PageProps<"/dashboard/classe
       {exams.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 font-semibold">{t.month.exams}</h2>
-          <ExamList exams={exams} empty="" />
+          <ExamList exams={exams.map(examRow)} />
         </section>
       )}
       {files.length > 0 && (

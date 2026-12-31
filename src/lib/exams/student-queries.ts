@@ -92,10 +92,6 @@ export async function listStudentExams(studentId: string, filter: { batchId?: st
 }
 
 /** Average % over graded work, and how many unlocked exams are not done yet. */
-export async function studentExamStats(studentId: string) {
-  return examStats(await listStudentExams(studentId));
-}
-
 export function examStats(rows: StudentExamRow[]) {
   const graded = rows.filter((r) => r.percent !== null);
   return {

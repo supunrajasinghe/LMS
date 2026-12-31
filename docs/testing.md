@@ -39,6 +39,7 @@ matter (plan 0001, D-36):
 | `16-sinhala-settings.spec.ts` | Sinhala boxes in Settings, and the English fallback on the home page |
 | `17-student-language.spec.ts` | Tab titles, `<html lang>`, the language on the account, a new device, the app's route |
 | `18-teacher-sinhala.spec.ts` | Every teacher page without English sentences, the switch, form messages, ready-made reasons in each reader's language |
+| `19-student-pages.spec.ts` | Home puts the paper to go on with first, exam tabs with their own address, this month first in Classes |
 
 ### What it runs against
 

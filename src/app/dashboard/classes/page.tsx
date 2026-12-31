@@ -1,54 +1,55 @@
-import { CheckCircle2, Clock, Lock } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Clock, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Files, Lessons } from "@/components/dashboard/materials";
 import { PageHeader } from "@/components/shell/page-header";
-import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
-import { givenMaterials, studentClasses, type MonthTile } from "@/lib/classes/queries";
+import { givenMaterials, studentClasses, type ClassBatch, type MonthTile } from "@/lib/classes/queries";
 import type { Dict, Lang } from "@/lib/i18n";
 import { getLang, getSiteT, getT } from "@/lib/i18n/server";
-import { formatLkr, monthLabel, payableMonths } from "@/lib/months";
+import { currentMonth, formatLkr, monthLabel, payableMonths } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getSiteT()).titles.classes };
 }
 
-function Tile({ batchId, tile, payable, t, lang }: { batchId: string; tile: MonthTile; payable: boolean; t: Dict; lang: Lang }) {
-  const label = monthLabel(tile.month, "long", lang);
-  const items = t.common.items(tile.items);
-  if (tile.status === "ACTIVE") {
-    return (
-      <Link href={`/dashboard/classes/${batchId}/${tile.month}`} className="group rounded-xl border border-success/30 bg-success/5 p-3.5 transition hover:border-success/60 hover:shadow-sm">
-        <CheckCircle2 className="size-5 text-success" />
-        <p className="mt-2 font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">{items} · {t.classes.open}</p>
-      </Link>
-    );
-  }
-  if (tile.status === "PENDING") {
-    return (
-      <div className="rounded-xl border border-highlight/40 bg-highlight/10 p-3.5">
-        <Clock className="size-5 text-highlight-foreground" />
-        <p className="mt-2 font-medium">{label}</p>
-        <p className="text-xs break-words text-muted-foreground">{t.classes.slipWaiting}</p>
-      </div>
-    );
-  }
-  const body = (
+/** One month: green is open, amber waits for the teacher, plain is locked. This month's is a wide one on top. */
+function Tile({ batchId, tile, payable, now = false, t, lang }: { batchId: string; tile: MonthTile; payable: boolean; now?: boolean; t: Dict; lang: Lang }) {
+  const active = tile.status === "ACTIVE";
+  const waiting = tile.status === "PENDING";
+  const Icon = active ? CheckCircle2 : waiting ? Clock : Lock;
+  const href = active ? `/dashboard/classes/${batchId}/${tile.month}` : !waiting && payable ? `/dashboard/payments?batch=${batchId}&month=${tile.month}` : null;
+  const status = active ? t.status.ACTIVE : waiting ? t.status.PENDING : payable ? t.classes.payToUnlock : t.classes.locked;
+  const label = monthLabel(tile.month, now ? "long" : "short", lang);
+  const detail = <>{tile.items > 0 && `${t.common.items(tile.items)} · `}<span className={cn(!active && !waiting && payable && "font-medium text-primary")}>{status}</span></>;
+  const icon = <Icon className={cn("shrink-0", now ? "size-5.5" : "size-4", active ? "text-success" : waiting ? "text-highlight-foreground" : "text-muted-foreground")} />;
+  const box = cn(
+    "block h-full rounded-xl border p-3 transition",
+    now && "sm:p-3.5",
+    active ? "border-success/40 bg-success/10" : waiting ? "border-highlight/50 bg-highlight/10" : "bg-background",
+    href && (active ? "hover:border-success" : "hover:border-primary/50"),
+  );
+  const body = now ? (
+    <span className="flex items-center gap-3">
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted-foreground">{t.home.thisMonth}</span>
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-xs text-muted-foreground">{detail}</span>
+      </span>
+      {href && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
+    </span>
+  ) : (
     <>
-      <Lock className="size-5 text-muted-foreground" />
-      <p className="mt-2 font-medium">{label}</p>
-      <p className="text-xs text-muted-foreground">{`${items} · ${payable ? t.classes.payToUnlock : t.classes.locked}`}</p>
+      <span className="flex items-center justify-between gap-2"><span className="font-semibold">{label}</span>{icon}</span>
+      <span className="mt-1 block break-words text-xs text-muted-foreground">{detail}</span>
     </>
   );
-  return payable ? (
-    <Link href={`/dashboard/payments?batch=${batchId}&month=${tile.month}`} className="rounded-xl border bg-card p-3.5 transition hover:border-primary/40">{body}</Link>
-  ) : (
-    <div className="rounded-xl border bg-muted/40 p-3.5 opacity-80">{body}</div>
-  );
+  return href ? <Link href={href} className={box}>{body}</Link> : <div className={box}>{body}</div>;
 }
+
+const openMonths = (b: ClassBatch) => b.months.filter((m) => m.status === "ACTIVE").length;
 
 export default async function ClassesPage() {
   const user = await requireRole("STUDENT", "/dashboard/classes");
@@ -56,24 +57,35 @@ export default async function ClassesPage() {
   const lessons = given.filter((m) => m.type === "VIDEO");
   const files = given.filter((m) => m.type !== "VIDEO");
   const payable = new Set(payableMonths());
-  const mine = batches.filter((b) => b.mine);
+  const mine = batches.filter((b) => b.mine).sort((a, b) => openMonths(b) - openMonths(a));
   const others = batches.filter((b) => !b.mine);
+  const now = currentMonth();
 
-  const section = (list: typeof batches) =>
-    list.map((b) => (
-      <section key={b.id} className="rounded-2xl border bg-card p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">{b.title}</h2>
-          <Badge variant="secondary">{t.common.alYear(b.examYear)}</Badge>
-          <span className="text-sm text-muted-foreground">{t.classes.perMonth(formatLkr(b.monthlyFee))}</span>
-        </div>
-        <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4")}>
-          {b.months.map((m) => (
-            <Tile key={m.month} batchId={b.id} tile={m} payable={payable.has(m.month)} t={t} lang={lang} />
-          ))}
-        </div>
-      </section>
-    ));
+  const head = (b: ClassBatch) => (
+    <span className="block min-w-0 flex-1">
+      <span className="block text-lg font-semibold leading-snug [&:lang(si)]:leading-normal">{b.title}</span>
+      <span className="mt-0.5 block text-sm text-muted-foreground">{t.common.alYear(b.examYear)} · {t.classes.perMonth(formatLkr(b.monthlyFee))}</span>
+    </span>
+  );
+  const months = (b: ClassBatch) => {
+    const current = b.months.find((m) => m.month === now);
+    const open = openMonths(b);
+    const tile = (m: MonthTile, isNow = false) => <Tile batchId={b.id} tile={m} payable={payable.has(m.month)} now={isNow} t={t} lang={lang} />;
+    return (
+      <div className="mt-3 space-y-3">
+        {open > 0 && (
+          <div>
+            <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${(open / b.months.length) * 100}%` }} /></div>
+            <p className="mt-1.5 text-xs text-muted-foreground">{t.classes.monthsOpen(open, b.months.length)}</p>
+          </div>
+        )}
+        {current && tile(current, true)}
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {b.months.filter((m) => m !== current).map((m) => <li key={m.month}>{tile(m)}</li>)}
+        </ul>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -83,7 +95,7 @@ export default async function ClassesPage() {
       )}
       {given.length > 0 && (
         <section className="mb-8">
-          <h2 className="font-semibold">{t.classes.given}</h2>
+          <h2 className="text-lg font-semibold">{t.classes.given}</h2>
           <p className="mb-3 text-sm text-muted-foreground">{t.classes.givenHint}</p>
           <div className="space-y-4">
             {files.length > 0 && <Files files={files} />}
@@ -91,12 +103,30 @@ export default async function ClassesPage() {
           </div>
         </section>
       )}
-      <div className="space-y-4">{section(mine)}</div>
+      <div className="space-y-4">
+        {mine.map((b) => (
+          <section key={b.id} className="rounded-2xl border bg-card p-4 sm:p-5">
+            <h2>{head(b)}</h2>
+            {months(b)}
+          </section>
+        ))}
+      </div>
       {others.length > 0 && (
-        <>
-          <h2 className="mb-3 mt-8 text-sm font-medium text-muted-foreground">{t.classes.others}</h2>
-          <div className="space-y-4">{section(others)}</div>
-        </>
+        <section className="mt-8">
+          <h2 className="mb-2.5 text-lg font-semibold">{t.classes.others}</h2>
+          {/* Closed until tapped: name and price only. */}
+          <div className="space-y-3">
+            {others.map((b) => (
+              <details key={b.id} className="group rounded-2xl border bg-card p-4 sm:p-5">
+                <summary className="flex cursor-pointer list-none items-start gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                  {head(b)}
+                  <ChevronDown className="mt-1 size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+                </summary>
+                {months(b)}
+              </details>
+            ))}
+          </div>
+        </section>
       )}
     </>
   );

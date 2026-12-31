@@ -116,7 +116,7 @@ test("the teacher enters the key and marks the written answer", async ({ page, b
   expect(sub).toMatchObject({ status: "GRADED", score: 6.5, totalMarks: 9, needsMarking: false });
 
   // Marked, but the paper is still open: nothing shows yet.
-  await page.goto("/dashboard/exams");
+  await page.goto("/dashboard/exams?tab=waiting");
   await expect(page.getByRole("link", { name: new RegExp(TITLE) })).toContainText("Sent, waiting for marks");
   await page.goto(`/dashboard/exams/${id}`);
   await expect(page.getByText("Your answers are sent")).toBeVisible();
