@@ -4,12 +4,12 @@ import { Logo } from "@/components/site/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
-import { getSite } from "@/lib/settings/site";
+import { getLocalSite } from "@/lib/settings/site";
 
 const icons = [BookOpenCheck, Smartphone, ShieldCheck];
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
-  const [site, lang, t] = await Promise.all([getSite(), getLang(), getT()]);
+  const [site, lang, t] = await Promise.all([getLocalSite(), getLang(), getT()]);
   const points = t.auth.points.map((text, i) => ({ icon: icons[i], text }));
   return (
     <I18nProvider lang={lang}>

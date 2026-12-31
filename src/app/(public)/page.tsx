@@ -5,7 +5,7 @@ import { TypeFilter } from "@/components/materials/type-filter";
 import { Button } from "@/components/ui/button";
 import { getLang, getSiteT } from "@/lib/i18n/server";
 import { listPublicMaterials, parseMaterialType } from "@/lib/materials/public";
-import { getSite } from "@/lib/settings/site";
+import { getLocalSite } from "@/lib/settings/site";
 import { storage } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,7 @@ const STEP_ICONS = [UserPlus, CreditCard, MonitorPlay];
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const type = parseMaterialType(sp.type);
-  const [materials, site, lang, { home: t }] = await Promise.all([listPublicMaterials({ type, limit: 6 }), getSite(), getLang(), getSiteT()]);
-  const subject = lang === "si" ? site.teacher.subjectSi || site.teacher.subject : site.teacher.subject;
+  const [materials, site, lang, { home: t }] = await Promise.all([listPublicMaterials({ type, limit: 6 }), getLocalSite(), getLang(), getSiteT()]);
   const photo = site.teacher.photoKey ? storage().publicUrl(site.teacher.photoKey) : null;
 
   return (
@@ -35,7 +34,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </p>
             )}
             <h1 className="text-balance text-4xl font-semibold leading-[1.1] [&:lang(si)]:leading-[1.35] tracking-tight sm:text-5xl">
-              {t.headline(subject)} <span className="leading-[inherit] text-primary">{t.headlineEnd}</span>
+              {t.headline(site.teacher.subject)} <span className="leading-[inherit] text-primary">{t.headlineEnd}</span>
             </h1>
             {lang === "en" && site.teacher.subjectSi && (
               <p lang="si" className="mt-3 text-lg font-medium text-muted-foreground">

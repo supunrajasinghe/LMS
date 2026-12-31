@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getSiteT } from "@/lib/i18n/server";
-import { getSite } from "@/lib/settings/site";
+import { getLocalSite } from "@/lib/settings/site";
 import { studentApp } from "@/lib/student-app";
 import { Logo } from "./logo";
 
 export async function SiteFooter() {
-  const [site, t] = await Promise.all([getSite(), getSiteT()]);
+  const [site, t] = await Promise.all([getLocalSite(), getSiteT()]);
   return (
     <footer className="mt-auto border-t border-border/70 bg-card">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr]">

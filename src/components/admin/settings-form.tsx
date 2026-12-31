@@ -11,7 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { saveSettingsAction } from "@/lib/settings/actions";
-import { MAX_HIGHLIGHTS, MAX_SCHEDULE_ROWS, NOTICE_LABELS, type NoticeKind, type SiteSettings } from "@/lib/site";
+import { MAX_HIGHLIGHTS, MAX_SCHEDULE_ROWS, NOTICE_LABELS, type NoticeKind, type ScheduleRow, type SiteSettings } from "@/lib/site";
+
+const NEW_ROW: ScheduleRow = { batch: "", batchSi: "", day: "", daySi: "", time: "", timeSi: "", mode: "", modeSi: "" };
+const COLUMNS = [
+  { key: "batch", si: "batchSi", ph: "2027 A/L Theory", phSi: "2027 උසස් පෙළ න්‍යාය" },
+  { key: "day", si: "daySi", ph: "Saturday", phSi: "සෙනසුරාදා" },
+  { key: "time", si: "timeSi", ph: "8.00 am – 12.00 pm", phSi: "පෙ.ව. 8.00 – ප.ව. 12.00" },
+  { key: "mode", si: "modeSi", ph: "Hall + Online", phSi: "ශාලාව + ඔන්ලයින්" },
+] as const;
 
 type Props = { initial: SiteSettings; photoUrl: string | null; smsLive: boolean };
 
@@ -27,6 +35,10 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
   const set = <K extends keyof SiteSettings>(k: K, value: SiteSettings[K]) => setV((s) => ({ ...s, [k]: value }));
   const setIn = <K extends "teacher" | "contact" | "bank">(k: K, field: keyof SiteSettings[K], value: string) =>
     setV((s) => ({ ...s, [k]: { ...s[k], [field]: value } }));
+
+  /** Keeps each point with its Sinhala. */
+  const setPoints = (keep: (_: string, i: number) => boolean) =>
+    setV((s) => ({ ...s, highlights: s.highlights.filter(keep), highlightsSi: s.highlightsSi.filter(keep) }));
 
   function save() {
     start(async () => {
@@ -57,12 +69,17 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
       className="max-w-3xl space-y-6 pb-24"
       noValidate
     >
+      <p className="rounded-xl border bg-secondary/60 px-4 py-3 text-sm">
+        Boxes marked <span lang="si">සිංහල</span> are optional. Visitors who choose Sinhala see that text; where a box is empty they see the English one.
+      </p>
       <Section title="Institute" description="Shown in the page header, browser tab and footer.">
         <div className="grid gap-4 sm:grid-cols-2">
           {text("name", "Institute name", v.name, (s) => set("name", s))}
           {text("announcement", "Home page badge", v.announcement, (s) => set("announcement", s), "Leave empty to hide it.", "2027 A/L classes now enrolling")}
         </div>
+        {text("announcementSi", "Home page badge (සිංහල)", v.announcementSi, (s) => set("announcementSi", s), undefined, "2027 උසස් පෙළ පන්ති සඳහා දැන් ලියාපදිංචි වන්න")}
         {text("tagline", "Tagline", v.tagline, (s) => set("tagline", s), "One sentence for search results and the footer.")}
+        {text("taglineSi", "Tagline (සිංහල)", v.taglineSi, (s) => set("taglineSi", s))}
       </Section>
 
       <Section title="Teacher">
@@ -101,29 +118,42 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
           </div>
           <div className="grid flex-1 gap-4 sm:grid-cols-2">
             {text("teacher.name", "Name", v.teacher.name, (s) => setIn("teacher", "name", s), undefined, "Mrs. Madhushi Abesekara")}
+            {text("teacher.nameSi", "Name (සිංහල)", v.teacher.nameSi, (s) => setIn("teacher", "nameSi", s))}
             {text("teacher.title", "Qualifications", v.teacher.title, (s) => setIn("teacher", "title", s), "Several? Separate them with \" · \" to put each on its own line.", "B.A. (Hons) in Political Science · M.A.")}
+            {text("teacher.titleSi", "Qualifications (සිංහල)", v.teacher.titleSi, (s) => setIn("teacher", "titleSi", s))}
             {text("teacher.subject", "Subject (English)", v.teacher.subject, (s) => setIn("teacher", "subject", s))}
-            {text("teacher.subjectSi", "Subject (සිංහල)", v.teacher.subjectSi, (s) => setIn("teacher", "subjectSi", s), "Leave empty to hide the Sinhala line.")}
+            {text("teacher.subjectSi", "Subject (සිංහල)", v.teacher.subjectSi, (s) => setIn("teacher", "subjectSi", s), "Also shown under the English headline. Empty hides that line.")}
           </div>
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium">Points on the teacher card</p>
           {v.highlights.map((h, i) => (
-            <div key={i} className="flex gap-2">
-              <Input
-                value={h}
-                aria-label={`Point ${i + 1}`}
-                aria-invalid={Boolean(errors[`highlights.${i}`])}
-                onChange={(e) => set("highlights", v.highlights.map((x, j) => (j === i ? e.target.value : x)))}
-              />
-              <Button type="button" variant="ghost" size="icon" aria-label={`Remove point ${i + 1}`} onClick={() => set("highlights", v.highlights.filter((_, j) => j !== i))}>
+            <div key={i} className="flex items-start gap-2 max-sm:pb-2">
+              <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                <Input
+                  value={h}
+                  aria-label={`Point ${i + 1}`}
+                  aria-invalid={Boolean(errors[`highlights.${i}`])}
+                  onChange={(e) => set("highlights", v.highlights.map((x, j) => (j === i ? e.target.value : x)))}
+                />
+                <Input
+                  lang="si"
+                  value={v.highlightsSi[i] ?? ""}
+                  placeholder="සිංහල"
+                  aria-label={`Point ${i + 1} (සිංහල)`}
+                  aria-invalid={Boolean(errors[`highlightsSi.${i}`])}
+                  onChange={(e) => set("highlightsSi", v.highlights.map((_, j) => (j === i ? e.target.value : (v.highlightsSi[j] ?? ""))))}
+                />
+              </div>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Remove point ${i + 1}`} onClick={() => setPoints((_, j) => j !== i)}>
                 <Trash2 />
               </Button>
             </div>
           ))}
           {v.highlights.some((_, i) => errors[`highlights.${i}`]) && <p className="text-sm text-destructive">Fill in or remove the empty point.</p>}
+          {v.highlights.map((_, i) => errors[`highlightsSi.${i}`]).find(Boolean) && <p className="text-sm text-destructive">Keep each Sinhala point under 130 characters.</p>}
           {v.highlights.length < MAX_HIGHLIGHTS && (
-            <Button type="button" variant="outline" size="sm" onClick={() => set("highlights", [...v.highlights, ""])}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setV((s) => ({ ...s, highlights: [...s.highlights, ""], highlightsSi: [...s.highlightsSi, ""] }))}>
               <Plus /> Add a point
             </Button>
           )}
@@ -134,18 +164,27 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
         <div className="space-y-3">
           {v.schedule.map((row, i) => {
             const upd = (k: keyof typeof row, s: string) => set("schedule", v.schedule.map((r, j) => (j === i ? { ...r, [k]: s } : r)));
-            const rowError = (["batch", "day", "time", "mode"] as const).map((k) => errors[`schedule.${i}.${k}`]).find(Boolean);
+            const rowError = COLUMNS.flatMap((c) => [c.key, c.si]).map((k) => errors[`schedule.${i}.${k}`]).find(Boolean);
             return (
               <div key={i} className="grid gap-2 rounded-xl border bg-background p-3 sm:grid-cols-[1.4fr_1fr_1.2fr_1fr_auto]">
-                {(["batch", "day", "time", "mode"] as const).map((k) => (
-                  <Input
-                    key={k}
-                    value={row[k]}
-                    placeholder={{ batch: "2027 A/L Theory", day: "Saturday", time: "8.00 am – 12.00 pm", mode: "Hall + Online" }[k]}
-                    aria-label={`Row ${i + 1} ${k}`}
-                    aria-invalid={Boolean(errors[`schedule.${i}.${k}`])}
-                    onChange={(e) => upd(k, e.target.value)}
-                  />
+                {COLUMNS.map(({ key, si, ph, phSi }) => (
+                  <div key={key} className="space-y-2">
+                    <Input
+                      value={row[key]}
+                      placeholder={ph}
+                      aria-label={`Row ${i + 1} ${key}`}
+                      aria-invalid={Boolean(errors[`schedule.${i}.${key}`])}
+                      onChange={(e) => upd(key, e.target.value)}
+                    />
+                    <Input
+                      lang="si"
+                      value={row[si]}
+                      placeholder={phSi}
+                      aria-label={`Row ${i + 1} ${key} (සිංහල)`}
+                      aria-invalid={Boolean(errors[`schedule.${i}.${si}`])}
+                      onChange={(e) => upd(si, e.target.value)}
+                    />
+                  </div>
                 ))}
                 <Button type="button" variant="ghost" size="icon" aria-label={`Remove row ${i + 1}`} onClick={() => set("schedule", v.schedule.filter((_, j) => j !== i))}>
                   <Trash2 />
@@ -155,7 +194,7 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
             );
           })}
           {v.schedule.length < MAX_SCHEDULE_ROWS && (
-            <Button type="button" variant="outline" size="sm" onClick={() => set("schedule", [...v.schedule, { batch: "", day: "", time: "", mode: "" }])}>
+            <Button type="button" variant="outline" size="sm" onClick={() => set("schedule", [...v.schedule, NEW_ROW])}>
               <Plus /> Add a class
             </Button>
           )}
