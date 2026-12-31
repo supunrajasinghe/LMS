@@ -8,7 +8,7 @@ laptop widths in English, Sinhala, light and dark, and before/after pictures.
 |---|---|---|
 | 1 | Colours and basics: tokens, buttons, inputs, cards, labels, titles, logo and app icon | Done |
 | 2 | Student website matches the app: "Next up" first, tabs in Exams, clearer month cards. Home data comes from one function for both (`src/lib/student-home.ts`) | Done |
-| 3 | Student app: Home, Classes, Exams, Payments, Profile, loading and empty screens | |
+| 3 | Student app: Home, Classes, Exams, Payments, Profile, loading and empty screens. A screen shows its outline while it loads, and an empty one says what comes there | Done |
 | 4 | Exam screens in both: timer, answer buttons, results | |
 | 5 | Public pages: home page top with the teacher's photo, schedule, free papers, login. Needs a teacher photo, and a logo if there is one | |
 | 6 | Teacher area: waiting work first, simpler lists, easier marking and slip approval | |
