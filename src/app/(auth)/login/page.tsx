@@ -16,8 +16,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const l = (await getT()).auth.login;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>
-      <p className="mb-7 mt-1 text-muted-foreground">{l.subtitle}</p>
+      <h1 className="text-2xl font-bold tracking-tight">{l.title}</h1>
+      <p className="mb-6 mt-1 text-muted-foreground">{l.subtitle}</p>
       {reset === "1" && (
         <p className="mb-5 rounded-xl border bg-success/10 px-4 py-3 text-sm">{l.resetDone}</p>
       )}

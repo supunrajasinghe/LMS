@@ -30,7 +30,7 @@ export function LoginForm({ next }: { next?: string }) {
           placeholder={l.identifierPh}
           defaultValue={state.values?.identifier}
           aria-invalid={Boolean(err.identifier)}
-          className="h-11 bg-card"
+          className="h-12 bg-background placeholder:text-sm"
           required
         />
       </Field>
@@ -44,15 +44,15 @@ export function LoginForm({ next }: { next?: string }) {
         />
       </Field>
       <p className="-mt-2 text-right text-sm">
-        <Link href="/forgot-password" className="text-muted-foreground hover:text-foreground hover:underline">{l.forgot}</Link>
+        <Link href="/forgot-password" className="inline-block py-1 font-medium text-primary hover:underline">{l.forgot}</Link>
       </p>
-      <Button type="submit" className="h-11 w-full" disabled={pending}>
+      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} {l.submit}
       </Button>
-      <p className="text-center text-sm text-muted-foreground">
-        {l.newStudent}{" "}
-        <Link href="/register" className="font-medium text-primary hover:underline">{l.create}</Link>
-      </p>
+      <div className="border-t pt-5">
+        <p className="mb-2.5 text-center text-sm text-muted-foreground">{l.newStudent}</p>
+        <Button variant="outline" asChild className="h-12 w-full text-base"><Link href="/register">{l.create}</Link></Button>
+      </div>
     </form>
   );
 }

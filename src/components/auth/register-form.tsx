@@ -66,25 +66,25 @@ export function RegisterForm({ examYears }: { examYears: string[] }) {
     >
       <FormAlert message={latest.step === "details" || !latest.step ? latest.error : undefined} />
       <Field id="name" label={r.name} error={err.name}>
-        <Input id="name" name="name" autoComplete="name" defaultValue={v.name} aria-invalid={Boolean(err.name)} className="h-11 bg-card" required />
+        <Input id="name" name="name" autoComplete="name" defaultValue={v.name} aria-invalid={Boolean(err.name)} className="h-12 bg-background" required />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="mobile" label={r.mobile} error={err.mobile} hint={r.mobileHint}>
-          <Input id="mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" defaultValue={v.mobile} aria-invalid={Boolean(err.mobile)} className="h-11 bg-card" required />
+          <Input id="mobile" name="mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" defaultValue={v.mobile} aria-invalid={Boolean(err.mobile)} className="h-12 bg-background" required />
         </Field>
         <Field id="email" label={r.email} error={err.email}>
-          <Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={v.email} aria-invalid={Boolean(err.email)} className="h-11 bg-card" />
+          <Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={v.email} aria-invalid={Boolean(err.email)} className="h-12 bg-background" />
         </Field>
       </div>
       <Field id="password" label={t.auth.password} error={err.password} hint={t.auth.passwordHint}>
         <PasswordInput id="password" name="password" autoComplete="new-password" aria-invalid={Boolean(err.password)} required />
       </Field>
       <Field id="school" label={r.school} error={err.school}>
-        <Input id="school" name="school" autoComplete="organization" placeholder={r.schoolPh} defaultValue={v.school} aria-invalid={Boolean(err.school)} className="h-11 bg-card" required />
+        <Input id="school" name="school" autoComplete="organization" placeholder={r.schoolPh} defaultValue={v.school} aria-invalid={Boolean(err.school)} className="h-12 bg-background" required />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="district" label={r.district} error={err.district}>
-          <NativeSelect id="district" name="district" defaultValue={v.district ?? ""} aria-invalid={Boolean(err.district)} required>
+          <NativeSelect id="district" name="district" defaultValue={v.district ?? ""} aria-invalid={Boolean(err.district)} className="h-12 bg-background" required>
             <option value="" disabled>{r.chooseDistrict}</option>
             {DISTRICTS.map((d) => (
               <option key={d} value={d}>{d}</option>
@@ -92,7 +92,7 @@ export function RegisterForm({ examYears }: { examYears: string[] }) {
           </NativeSelect>
         </Field>
         <Field id="examYear" label={r.examYear} error={err.examYear}>
-          <NativeSelect id="examYear" name="examYear" defaultValue={v.examYear ?? ""} aria-invalid={Boolean(err.examYear)} required>
+          <NativeSelect id="examYear" name="examYear" defaultValue={v.examYear ?? ""} aria-invalid={Boolean(err.examYear)} className="h-12 bg-background" required>
             <option value="" disabled>{r.chooseYear}</option>
             {examYears.map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -100,7 +100,7 @@ export function RegisterForm({ examYears }: { examYears: string[] }) {
           </NativeSelect>
         </Field>
       </div>
-      <Button type="submit" className="h-11 w-full" disabled={starting}>
+      <Button type="submit" className="h-12 w-full text-base" disabled={starting}>
         {starting && <Loader2 className="animate-spin" />} {r.continue}
       </Button>
       <p className="text-center text-sm text-muted-foreground">
@@ -147,12 +147,12 @@ function CodeStep({
           maxLength={6}
           placeholder="123456"
           aria-invalid={Boolean(state.fieldErrors?.code)}
-          className="h-12 bg-card text-center font-mono text-xl tracking-[0.4em]"
+          className="h-14 bg-background text-center font-mono text-xl tracking-[0.4em]"
           autoFocus
           required
         />
       </Field>
-      <Button type="submit" className="h-11 w-full" disabled={pending}>
+      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} {r.create}
       </Button>
       <div className="flex items-center justify-between text-sm">

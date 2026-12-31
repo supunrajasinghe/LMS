@@ -1,6 +1,4 @@
 import { BookOpen, ClipboardList, Download, FileText, PlayCircle, ScrollText } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { SiteDict } from "@/lib/i18n/site-en";
 import { getSiteT } from "@/lib/i18n/server";
 import type { PublicMaterial } from "@/lib/materials/public";
@@ -15,14 +13,6 @@ const ICONS: Record<MaterialType, typeof FileText> = {
   VIDEO: PlayCircle,
 };
 
-const TONES: Record<MaterialType, string> = {
-  TUTE: "bg-primary/10 text-primary",
-  PAST_PAPER: "bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
-  MODEL_PAPER: "bg-violet-50 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300",
-  SYLLABUS: "bg-teal-50 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300",
-  VIDEO: "bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300",
-};
-
 function formatSize(bytes: number | null): string | null {
   if (!bytes) return null;
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -32,62 +22,46 @@ function MaterialCard({ material, t }: { material: PublicMaterial; t: SiteDict["
   const Icon = ICONS[material.type];
   const href = material.type === "VIDEO" ? material.videoUrl : material.fileUrl;
   const size = formatSize(material.fileSize);
-  return (
-    <article className="group flex flex-col rounded-2xl border bg-card p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start gap-3">
-        <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", TONES[material.type])}>
-          <Icon className="size-5" />
+  const video = material.type === "VIDEO";
+  const Action = video ? PlayCircle : Download;
+  const body = (
+    <>
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-6" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-3 font-semibold leading-snug">{material.title}</span>
+        {material.description && <span className="mt-1 line-clamp-2 text-sm text-muted-foreground">{material.description}</span>}
+        <span className="mt-1.5 block text-sm text-muted-foreground">{[t.types[material.type], material.year, size ?? (video ? t.freeSeminar : t.free)].filter(Boolean).join(" · ")}</span>
+      </span>
+      {href ? (
+        <span className="grid size-10 shrink-0 place-items-center self-center rounded-full bg-secondary text-secondary-foreground transition group-hover:bg-primary group-hover:text-primary-foreground">
+          <Action className="size-5" aria-hidden /> <span className="sr-only">{video ? t.watch : t.download}</span>
         </span>
-        <div className="min-w-0 flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">
-              {t.types[material.type]}
-            </span>
-            {material.year && (
-              <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">{material.year}</Badge>
-            )}
-          </div>
-          <h3 className="line-clamp-2 font-medium leading-snug">{material.title}</h3>
-        </div>
-      </div>
-      {material.description && (
-        <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{material.description}</p>
+      ) : (
+        <span className="shrink-0 self-center text-sm text-muted-foreground">{t.soon}</span>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <span className="text-xs text-muted-foreground">{size ?? (material.type === "VIDEO" ? t.freeSeminar : t.free)}</span>
-        {href ? (
-          <Button size="sm" variant="secondary" asChild>
-            <a href={href} target="_blank" rel="noreferrer">
-              {material.type === "VIDEO" ? <PlayCircle /> : <Download />}
-              {material.type === "VIDEO" ? t.watch : t.download}
-            </a>
-          </Button>
-        ) : (
-          <Button size="sm" variant="secondary" disabled>
-            <Download /> {t.soon}
-          </Button>
-        )}
-      </div>
-    </article>
+    </>
   );
+  const box = "flex h-full items-start gap-3.5 rounded-2xl border bg-card p-4";
+  // The whole card is the button: easy to hit with a thumb.
+  return href ? <a href={href} target="_blank" rel="noreferrer" className={cn(box, "group transition hover:border-primary/50")}>{body}</a> : <div className={box}>{body}</div>;
 }
 
-export async function MaterialGrid({ materials }: { materials: PublicMaterial[] }) {
+export async function MaterialGrid({ materials, searching = false }: { materials: PublicMaterial[]; searching?: boolean }) {
   const t = (await getSiteT()).materials;
   if (materials.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-14 text-center">
-        <FileText className="mx-auto size-8 text-muted-foreground" />
-        <p className="mt-3 font-medium">{t.emptyTitle}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{t.emptyBody}</p>
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"><FileText className="size-7" /></span>
+        <p className="mt-3 font-semibold">{searching ? t.noMatch : t.emptyTitle}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{searching ? t.noMatchBody : t.emptyBody}</p>
       </div>
     );
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-3 md:grid-cols-2 lg:gap-4">
       {materials.map((m) => (
-        <MaterialCard key={m.id} material={m} t={t} />
+        <li key={m.id}><MaterialCard material={m} t={t} /></li>
       ))}
-    </div>
+    </ul>
   );
 }

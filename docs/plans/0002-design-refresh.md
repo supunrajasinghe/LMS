@@ -10,7 +10,7 @@ laptop widths in English, Sinhala, light and dark, and before/after pictures.
 | 2 | Student website matches the app: "Next up" first, tabs in Exams, clearer month cards. Home data comes from one function for both (`src/lib/student-home.ts`) | Done |
 | 3 | Student app: Home, Classes, Exams, Payments, Profile, loading and empty screens. A screen shows its outline while it loads, and an empty one says what comes there | Done |
 | 4 | Exam screens in both: the clock in a blue bar with progress, amber in the last 5 minutes and red in the last one; bigger answer buttons; results with counts and a "To revise" filter. On a phone the paper's buttons cover the website's bottom menu. `clock`, `timeLevel`, `lineResult` and `countResults` are shared by both | Done |
-| 5 | Public pages: home page top with the teacher's photo, schedule, free papers, login. Needs a teacher photo, and a logo if there is one | |
+| 5 | Public pages: blue home page top with the teacher's photo from Settings (first letter of the name until there is one), then schedule, free papers and how to join; free papers are one tap each; login pages match the app. Still needs the real photo, and a logo if there is one | Done |
 | 6 | Teacher area: waiting work first, simpler lists, easier marking and slip approval | |
 
 ## Colour rules

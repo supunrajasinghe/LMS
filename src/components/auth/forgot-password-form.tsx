@@ -38,12 +38,12 @@ export function ForgotPasswordForm() {
         <FormAlert message={latest.error} />
         <input type="hidden" name="identifier" value={latest.identifier ?? ""} />
         <Field id="code" label={t.auth.codeLabel} error={err.code}>
-          <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" aria-invalid={Boolean(err.code)} className="h-12 bg-card text-center font-mono text-xl tracking-[0.4em]" autoFocus required />
+          <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" aria-invalid={Boolean(err.code)} className="h-14 bg-background text-center font-mono text-xl tracking-[0.4em]" autoFocus required />
         </Field>
         <Field id="password" label={f.newPassword} error={err.password} hint={t.auth.passwordHint}>
           <PasswordInput id="password" name="password" autoComplete="new-password" aria-invalid={Boolean(err.password)} required />
         </Field>
-        <Button type="submit" className="h-11 w-full" disabled={completing}>
+        <Button type="submit" className="h-12 w-full text-base" disabled={completing}>
           {completing && <Loader2 className="animate-spin" />} {f.set}
         </Button>
         <button type="button" onClick={() => setBack(true)} className="w-full text-center text-sm text-muted-foreground hover:text-foreground hover:underline">
@@ -65,9 +65,9 @@ export function ForgotPasswordForm() {
     >
       <FormAlert message={latest.error} />
       <Field id="identifier" label={f.identifier} error={latest.fieldErrors?.identifier}>
-        <Input id="identifier" name="identifier" autoComplete="username" placeholder="07X XXX XXXX" defaultValue={latest.identifier} aria-invalid={Boolean(latest.fieldErrors?.identifier)} className="h-11 bg-card" required />
+        <Input id="identifier" name="identifier" autoComplete="username" placeholder="07X XXX XXXX" defaultValue={latest.identifier} aria-invalid={Boolean(latest.fieldErrors?.identifier)} className="h-12 bg-background" required />
       </Field>
-      <Button type="submit" className="h-11 w-full" disabled={finding}>
+      <Button type="submit" className="h-12 w-full text-base" disabled={finding}>
         {finding && <Loader2 className="animate-spin" />} {f.sendCode}
       </Button>
       <p className="text-center text-sm text-muted-foreground">

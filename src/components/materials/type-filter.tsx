@@ -28,8 +28,9 @@ export async function TypeFilter({
       key={label}
       href={to}
       scroll={false}
+      aria-current={isActive ? "true" : undefined}
       className={cn(
-        "shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition",
+        "inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition",
         isActive
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",

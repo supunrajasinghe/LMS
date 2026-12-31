@@ -15,8 +15,8 @@ export default async function ForgotPasswordPage() {
   const f = (await getT()).auth.forgot;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{f.title}</h1>
-      <p className="mb-7 mt-1 text-muted-foreground">{f.subtitle}</p>
+      <h1 className="text-2xl font-bold tracking-tight">{f.title}</h1>
+      <p className="mb-6 mt-1 text-muted-foreground">{f.subtitle}</p>
       <ForgotPasswordForm />
     </>
   );

@@ -15,8 +15,8 @@ export default async function RegisterPage() {
   const r = (await getT()).auth.register;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{r.title}</h1>
-      <p className="mb-7 mt-1 text-muted-foreground">{r.subtitle}</p>
+      <h1 className="text-2xl font-bold tracking-tight">{r.title}</h1>
+      <p className="mb-6 mt-1 text-muted-foreground">{r.subtitle}</p>
       <RegisterForm examYears={examYearOptions()} />
     </>
   );

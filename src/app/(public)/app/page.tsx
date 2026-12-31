@@ -26,22 +26,22 @@ export default async function StudentAppPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <section className="grid items-center gap-8 rounded-3xl border bg-card p-6 sm:p-10 md:grid-cols-[1fr_auto]">
+      <section className="grid items-center gap-8 rounded-3xl bg-hero p-6 text-hero-foreground sm:p-10 md:grid-cols-[1fr_auto]">
         <div>
-          <p className="text-sm font-medium text-primary">Android</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{t.title(short)}</h1>
-          <p className="mt-2 text-muted-foreground">{t.intro}</p>
+          <p className="text-sm font-semibold text-cta">Android</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{t.title(short)}</h1>
+          <p className="mt-2 text-hero-foreground/85">{t.intro}</p>
           {apkUrl ? (
             <>
-              <Button asChild size="lg" className="mt-6 h-12 px-6">
+              <Button asChild size="lg" variant="cta" className="mt-6 h-12 px-6 text-base">
                 <a href={apkUrl} download><Download /> {t.download}</a>
               </Button>
-              <p className="mt-2 text-sm text-muted-foreground">{t.free}{version && ` · ${t.version(version)}`}</p>
+              <p className="mt-2 text-sm text-hero-foreground/85">{t.free}{version && ` · ${t.version(version)}`}</p>
             </>
           ) : (
-            <div className="mt-6 rounded-xl bg-secondary px-4 py-3 text-sm">
+            <div className="mt-6 rounded-xl bg-white/10 px-4 py-3 text-sm">
               <p className="font-medium">{t.soon}</p>
-              <Link href="/login" className="mt-2 inline-block font-medium text-primary hover:underline">{t.loginHere}</Link>
+              <Link href="/login" className="mt-2 inline-block font-semibold text-cta hover:underline">{t.loginHere}</Link>
             </div>
           )}
         </div>
@@ -49,7 +49,7 @@ export default async function StudentAppPage() {
           <figure className="hidden text-center md:block">
             {/* eslint-disable-next-line @next/next/no-img-element -- a data URL made above */}
             <img src={qr} alt={t.qrAlt} width={176} height={176} className="rounded-xl border bg-white p-2" />
-            <figcaption className="mt-2 max-w-44 text-sm text-muted-foreground">{t.scan}</figcaption>
+            <figcaption className="mt-2 max-w-44 text-sm text-hero-foreground/85">{t.scan}</figcaption>
           </figure>
         )}
       </section>

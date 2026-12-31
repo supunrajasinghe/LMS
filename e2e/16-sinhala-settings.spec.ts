@@ -26,3 +26,33 @@ test("the teacher's Sinhala text shows on the Sinhala home page, English where i
   await expect(visitor.getByText("සිකුරාදා")).toBeVisible();
   await expect(visitor.getByText("Weekly MCQ papers with explanations")).toBeVisible();
 });
+
+test("the teacher's photo from Settings shows on the home page and beside the login, until it is removed", async ({ browser }) => {
+  const teacher = await (await browser.newContext({ storageState: "e2e/.auth/teacher.json" })).newPage();
+  const visitor = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  const save = async () => {
+    await teacher.getByRole("button", { name: "Save settings" }).click();
+    await expect(teacher.getByText("Saved. The home page shows the new details now.")).toBeVisible();
+  };
+  const photo = visitor.getByRole("img", { name: "Mrs. Madhushi Abesekara" });
+
+  await teacher.goto("/admin/settings");
+  const uploaded = teacher.waitForResponse((r) => r.request().method() !== "GET" && r.url().includes("upload") && r.ok());
+  await teacher.locator('input[type="file"]').first().setInputFiles("e2e/fixtures/page.jpg");
+  await uploaded;
+  await expect(async () => {
+    await save();
+    await visitor.goto("/");
+    await expect(photo).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await visitor.goto("/login");
+  await expect(photo).toBeVisible();
+
+  await teacher.reload();
+  await teacher.getByRole("button", { name: "Remove photo" }).click();
+  await save();
+  await visitor.goto("/");
+  await expect(visitor.getByText("Mrs. Madhushi Abesekara", { exact: true })).toBeVisible();
+  await expect(photo).toHaveCount(0);
+});
