@@ -494,4 +494,20 @@ export const adminSi = {
   "Teacher photo": "ගුරු ඡායාරූපය",
   public: "පොදු",
   "Showing the oldest 200.": "පැරණිම ගොනු 200 පෙන්වේ.",
+
+  // waiting work first (plan 0002 step 6)
+  Shortcuts: "කෙටි මාර්ග",
+  "Waiting for you": "ඔබ කළ යුතු වැඩ",
+  "Nothing is waiting": "කිරීමට ඉතිරි වැඩ නැත",
+  "New bank slips and answers show up here.": "නව බැංකු ස්ලිප් සහ පිළිතුරු මෙහි පෙන්වයි.",
+  "Answers to mark": "ලකුණු කළ යුතු පිළිතුරු",
+  "Check slips": "ස්ලිප් පරීක්ෂා කරන්න",
+  "Start marking": "ලකුණු කිරීම අරඹන්න",
+  "Oldest: {date}": "පැරණිතම: {date}",
+  "The slip should show {amount}.": "ස්ලිප් එකේ {amount} තිබිය යුතුයි.",
+  "{n} more waiting": "තව {n}ක් ඉතිරියි",
+  "{done} of {n} marked": "{n}න් {done}ක් ලකුණු කළා",
+  "More for {title}": "{title} සඳහා තවත්",
+  Edit: "සංස්කරණය කරන්න",
+  Delete: "මකන්න",
 } as const;

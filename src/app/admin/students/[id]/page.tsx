@@ -1,10 +1,10 @@
-import { ArrowLeft, CalendarCheck, ClipboardCheck, Wallet } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RefundPaymentButton, RestoreCardButton, RevokeCardButton } from "@/components/admin/student-actions";
 import { StatusBadge } from "@/components/payments/status-badge";
-import { PageHeader, StatCard } from "@/components/shell/page-header";
+import { PageHeader, Stats } from "@/components/shell/page-header";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import { requireRole } from "@/lib/auth/session";
 import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
@@ -61,10 +61,14 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
         ))}
       </dl>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard label={tr("Active cards")} value={cards.filter((c) => c.status === "ACTIVE").length} hint={tr("All months")} icon={CalendarCheck} />
-        <StatCard label={tr("Paid")} value={formatLkr(paidTotal)} hint={tr("Not counting refunds")} icon={Wallet} />
-        <StatCard label={tr("Average")} value={average === null ? "—" : `${average}%`} hint={tr("{n} marked", { n: graded.length })} icon={ClipboardCheck} />
+      <div className="mt-4">
+        <Stats
+          items={[
+            { label: tr("Active cards"), value: cards.filter((c) => c.status === "ACTIVE").length, hint: tr("All months") },
+            { label: tr("Paid"), value: formatLkr(paidTotal), hint: tr("Not counting refunds") },
+            { label: tr("Average"), value: average === null ? "—" : `${average}%`, hint: tr("{n} marked", { n: graded.length }) },
+          ]}
+        />
       </div>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">
@@ -80,7 +84,7 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
                   <ul className="divide-y">
                     {g.cards.map((c) => (
                       <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                        <span className="w-32 font-medium">{monthLabel(c.month, "long", tr.lang)}</span>
+                        <span className="w-full font-medium sm:w-32">{monthLabel(c.month, "long", tr.lang)}</span>
                         <StatusBadge status={c.status === "EXPIRED" && c.revokeNote ? "REVOKED" : c.status} />
                         <span className="text-xs text-muted-foreground">{c.method ? tr(METHOD_LABELS[c.method]) : ""}</span>
                         <span className="ml-auto">
@@ -104,7 +108,7 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
               {results.map((r) => (
                 <li key={r.submissionId} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{r.examTitle}</p>
+                    <p className="font-medium">{r.examTitle}</p>
                     <p className="text-xs text-muted-foreground">{tr(EXAM_TYPE_LABELS[r.type])} · {dateLabel(r.at, tr.lang)}</p>
                   </div>
                   {r.status === "GRADED" && r.totalMarks ? (
@@ -113,7 +117,7 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
                       <span className="text-muted-foreground">({Math.round(((r.score ?? 0) / r.totalMarks) * 100)}%)</span>
                     </span>
                   ) : r.status === "SUBMITTED" ? (
-                    <Link href={`/admin/submissions/${r.submissionId}`} className="text-primary hover:underline">{tr("Mark")}</Link>
+                    <Link href={`/admin/submissions/${r.submissionId}`} className="rounded-lg bg-primary/10 px-3 py-2 font-medium text-primary hover:bg-primary/15">{tr("Mark")}</Link>
                   ) : (
                     <span className="text-xs text-muted-foreground">{tr("In progress")}</span>
                   )}
@@ -130,8 +134,8 @@ export default async function StudentProfilePage({ params }: PageProps<"/admin/s
           ) : (
             <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
               {payments.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                  <div className="min-w-0 flex-1">
+                <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm">
+                  <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                     <p className="font-medium">{monthLabel(p.month, "long", tr.lang)} <span className="font-normal text-muted-foreground">· {tr(METHOD_LABELS[p.method])}</span></p>
                     <p className="truncate text-xs text-muted-foreground">{p.batchTitle} · {dateLabel(p.createdAt, tr.lang)}</p>
                   </div>

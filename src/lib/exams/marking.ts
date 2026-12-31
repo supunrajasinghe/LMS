@@ -74,13 +74,18 @@ export type MarkingDetail = MarkingRow & {
   correctedKeys: string[];
   examTotal: number;
   nextId: string | null;
+  /** Other answers still waiting for marks. */
+  waiting: number;
 };
 
-/** The oldest other paper waiting for marks. */
-async function nextToMark(current: Types.ObjectId): Promise<string | null> {
+/** What to open after this one: the oldest of the same paper, so one paper is marked in a row, then the oldest of any. */
+async function nextToMark(current: { _id: Types.ObjectId; examId: Types.ObjectId }): Promise<{ nextId: string | null; waiting: number }> {
   const exams = await Exam.find(MARKED_BY_HAND, { _id: 1 }).lean();
-  const next = await Submission.findOne({ ...TO_MARK, _id: { $ne: current }, examId: { $in: exams.map((e) => e._id) } }, { _id: 1 }).sort({ submittedAt: 1 }).lean();
-  return next ? String(next._id) : null;
+  const others = { ...TO_MARK, _id: { $ne: current._id }, examId: { $in: exams.map((e) => e._id) } };
+  const oldest = (filter: object) => Submission.findOne({ ...others, ...filter }, { _id: 1 }).sort({ submittedAt: 1 }).lean();
+  const [same, any, waiting] = await Promise.all([oldest({ examId: current.examId }), oldest({}), Submission.countDocuments(others)]);
+  const next = same ?? any;
+  return { nextId: next ? String(next._id) : null, waiting };
 }
 
 export async function getMarking(id: string): Promise<MarkingDetail | null> {
@@ -107,7 +112,7 @@ export async function getMarking(id: string): Promise<MarkingDetail | null> {
     feedback: s.teacherFeedback ?? "",
     correctedKeys: s.correctedImageR2Keys ?? [],
     examTotal: exam.totalMarks ?? 100,
-    nextId: await nextToMark(s._id),
+    ...(await nextToMark(s)),
   };
 }
 
@@ -129,6 +134,8 @@ export type AttemptMarking = {
   lines: SheetLine[];
   feedback: string;
   nextId: string | null;
+  /** Other answers still waiting for marks. */
+  waiting: number;
 };
 
 /** One handed-in MCQ paper or answer sheet for the teacher; null when it isn't one. */
@@ -159,6 +166,6 @@ export async function getAttemptMarking(id: string): Promise<AttemptMarking | nu
     answers,
     lines: r.lines,
     feedback: s.teacherFeedback ?? "",
-    nextId: await nextToMark(s._id),
+    ...(await nextToMark(s)),
   };
 }

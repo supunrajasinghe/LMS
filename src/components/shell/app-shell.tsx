@@ -29,7 +29,15 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 }
 
-function SideNav({ items, label, pathname, onNavigate }: { items: NavItem[]; label: (item: NavItem) => string; pathname: string; onNavigate?: () => void }) {
+type WaitingCounts = Record<NonNullable<NavItem["waiting"]>, number>;
+
+/** How much work waits behind a link. */
+function Count({ n, className }: { n?: number; className?: string }) {
+  if (!n) return null;
+  return <span className={cn("rounded-full bg-highlight px-1.5 text-center text-xs font-bold leading-5 tabular-nums text-black", className)}>{n > 99 ? "99+" : n}</span>;
+}
+
+function SideNav({ items, label, pathname, waiting, onNavigate }: { items: NavItem[]; label: (item: NavItem) => string; pathname: string; waiting?: WaitingCounts; onNavigate?: () => void }) {
   return (
     <nav className="space-y-1">
       {items.map((item) => {
@@ -46,7 +54,8 @@ function SideNav({ items, label, pathname, onNavigate }: { items: NavItem[]; lab
             )}
           >
             <item.icon className="size-[18px]" />
-            {label(item)}
+            <span className="flex-1">{label(item)}</span>
+            {item.waiting && <Count n={waiting?.[item.waiting]} className="min-w-6" />}
           </Link>
         );
       })}
@@ -81,7 +90,7 @@ function UserMenu({ user }: { user: ShellUser }) {
 
 /**
  * Signed-in shell. Desktop: sidebar. Mobile: top bar + bottom tab bar
- * (students) or a slide-out menu (admins, who have more sections).
+ * (teachers have more sections: the rest are in a slide-out menu).
  */
 export function AppShell({
   siteName,
@@ -94,7 +103,7 @@ export function AppShell({
   area: "student" | "admin";
   user: ShellUser;
   /** The teacher area's own words, in the chosen language: its text stays out of the student bundle (D-53). */
-  admin?: { nav: Record<string, string>; teacher: string; openMenu: string; menu: string };
+  admin?: { nav: Record<string, string>; teacher: string; openMenu: string; menu: string; waiting: WaitingCounts };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -112,7 +121,7 @@ export function AppShell({
           <span className="mx-2 mt-3 w-fit rounded-md bg-highlight/20 px-2 py-0.5 text-xs font-medium text-highlight-foreground">{admin?.teacher}</span>
         )}
         <div className="mt-6 flex-1">
-          <SideNav items={items} label={label} pathname={pathname} />
+          <SideNav items={items} label={label} pathname={pathname} waiting={admin?.waiting} />
         </div>
         <Button variant="ghost" className="justify-start text-muted-foreground" onClick={() => void signOut("/")}>
           <LogOut /> {t.nav.logout}
@@ -122,22 +131,6 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6 lg:h-16">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            {area === "admin" && (
-              <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="lg:hidden" aria-label={admin?.openMenu}>
-                    <Menu />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-72 px-4 py-5">
-                  <SheetTitle className="sr-only">{admin?.menu}</SheetTitle>
-                  <Logo name={siteName} href={home} className="px-2" />
-                  <div className="mt-6">
-                    <SideNav items={items} label={label} pathname={pathname} onNavigate={() => setOpen(false)} />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            )}
             <div className="min-w-0 lg:hidden">
               <Logo name={siteName} href={home} />
             </div>
@@ -149,13 +142,12 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={cn("flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", area === "student" && "pb-24 lg:pb-8")}>
+        <main className={cn("flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8", "pb-24 lg:pb-8")}>
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
 
-        {area === "student" && (
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-            {items.map((item) => {
+        <nav className={cn("fixed inset-x-0 bottom-0 z-30 grid border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden", area === "admin" ? "grid-cols-5" : "grid-cols-4")}>
+            {(area === "admin" ? items.filter((i) => i.exact || i.tab) : items).map((item) => {
               const active = isActive(item, pathname);
               return (
                 <Link
@@ -167,13 +159,29 @@ export function AppShell({
                     active ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  <item.icon className="size-5" />
-                  {label(item)}
+                  <span className="relative">
+                    <item.icon className="size-5" />
+                    {item.waiting && <Count n={admin?.waiting[item.waiting]} className="absolute -top-2 left-3 min-w-5" />}
+                  </span>
+                  {area === "admin" && item.exact ? t.nav.home : label(item)}
                 </Link>
               );
             })}
-          </nav>
-        )}
+            {area === "admin" && (
+              <Sheet open={open} onOpenChange={setOpen}>
+                <SheetTrigger aria-label={admin?.openMenu} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground">
+                  <Menu className="size-5" /> {admin?.menu}
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 overflow-y-auto px-4 py-5">
+                  <SheetTitle className="sr-only">{admin?.menu}</SheetTitle>
+                  <Logo name={siteName} href={home} className="px-2" />
+                  <div className="mt-6">
+                    <SideNav items={items} label={label} pathname={pathname} waiting={admin?.waiting} onNavigate={() => setOpen(false)} />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            )}
+        </nav>
       </div>
     </div>
   );

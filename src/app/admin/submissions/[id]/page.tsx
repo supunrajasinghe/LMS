@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,13 +25,7 @@ export default async function MarkSubmissionPage({ params }: PageProps<"/admin/s
   const urls = Array.from({ length: m.pages }, (_, i) => `/api/files/submission/${m.id}?kind=answer&n=${i}`);
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <Link href="/admin/submissions" className="text-sm text-muted-foreground hover:text-foreground">← {tr("Marking")}</Link>
-          <h1 className="mt-1 text-xl font-semibold">{m.studentName} <span className="font-mono text-sm text-muted-foreground">{m.studentCode}</span></h1>
-          <p className="text-sm text-muted-foreground">{m.examTitle}{m.status === "GRADED" ? ` · ${tr("marked (you can change it)")}` : ""}</p>
-        </div>
-      </div>
+      <MarkingHeader m={m} note={m.status === "GRADED" ? tr("marked (you can change it)") : undefined} />
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
         {m.pdf ? (
           <div className="overflow-hidden rounded-2xl border bg-card">
@@ -58,6 +53,26 @@ export default async function MarkSubmissionPage({ params }: PageProps<"/admin/s
   );
 }
 
+/** Whose answer it is, and how many are left. */
+async function MarkingHeader({ m, note, children }: { m: { examId: string; examTitle: string; studentName: string; studentCode: string | null; waiting: number }; note?: string; children?: React.ReactNode }) {
+  const tr = await getTr();
+  return (
+    <div className="mb-4">
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+        <Link href="/admin/submissions" className="-ml-1 inline-flex min-h-10 items-center gap-1 pr-2 hover:text-foreground"><ArrowLeft className="size-4" /> {tr("Marking")}</Link>
+        {m.waiting > 0 && <span className="tabular-nums">{tr("{n} more waiting", { n: m.waiting })}</span>}
+      </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold leading-snug sm:text-2xl">{m.studentName}</h1>
+          <p className="text-sm text-muted-foreground">{[m.examTitle, m.studentCode, note].filter(Boolean).join(" · ")}</p>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** An MCQ paper or answer sheet: written answers to mark first, then the whole paper against the key. */
 async function AttemptMarkingView({ m }: { m: AttemptMarking }) {
   const tr = await getTr();
@@ -70,17 +85,12 @@ async function AttemptMarkingView({ m }: { m: AttemptMarking }) {
   });
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <Link href="/admin/submissions" className="text-sm text-muted-foreground hover:text-foreground">← {tr("Marking")}</Link>
-          <h1 className="mt-1 text-xl font-semibold">{m.studentName} <span className="font-mono text-sm text-muted-foreground">{m.studentCode}</span></h1>
-          <p className="text-sm text-muted-foreground">{m.examTitle}</p>
-        </div>
-        <p className="text-2xl font-semibold tabular-nums">
-          {m.score}<span className="text-base text-muted-foreground">/{m.totalMarks}</span>
-          {!m.final && <span className="ml-2 text-sm font-normal text-muted-foreground">{tr("so far")}</span>}
+      <MarkingHeader m={m}>
+        <p className="shrink-0 text-3xl font-bold tabular-nums">
+          {m.score}<span className="text-lg font-semibold text-muted-foreground">/{m.totalMarks}</span>
+          {!m.final && <span className="block text-right text-sm font-normal text-muted-foreground">{tr("so far")}</span>}
         </p>
-      </div>
+      </MarkingHeader>
       {m.lines.some((l) => l.state === "NO_KEY") && (
         <p className="mb-4 rounded-lg bg-highlight/15 px-3 py-2 text-sm">
           {tr("The answer key is not complete.")} <Link href={`/admin/exams/${m.examId}`} className="font-medium text-primary hover:underline">{tr("Enter the key")}</Link>

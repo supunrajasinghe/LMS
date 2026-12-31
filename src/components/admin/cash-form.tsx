@@ -72,7 +72,7 @@ function CashFields({
         ) : (
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="student-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Name, mobile, email or STU- code")} className="h-10 bg-card pl-9" autoComplete="off" />
+            <Input id="student-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Name, mobile, email or STU- code")} className="h-12 bg-card pl-9" autoComplete="off" />
             {searching && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
             {q.trim().length >= 2 && !searching && (
               <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-lg border bg-popover shadow-lg">
@@ -113,9 +113,9 @@ function CashFields({
         </Field>
       </div>
       <Field id="notes" label={tr("Note (optional)")} error={err.notes}>
-        <Input id="notes" name="notes" placeholder={tr("e.g. Receipt #142")} className="h-10 bg-card" />
+        <Input id="notes" name="notes" placeholder={tr("e.g. Receipt #142")} className="h-11 bg-card" />
       </Field>
-      <Button type="submit" disabled={pending || !student} className="w-full">
+      <Button type="submit" disabled={pending || !student} className="h-auto min-h-12 w-full whitespace-normal py-2 text-base">
         {pending && <Loader2 className="animate-spin" />} {fee === undefined
           ? tr("Mark paid in cash")
           : count > 1

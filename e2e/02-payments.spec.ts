@@ -20,7 +20,10 @@ test("a bank slip, once the teacher approves it, unlocks the month", async ({ pa
   const admin = await teacher.newPage();
   await admin.goto("/admin/payments");
   await expect(admin.getByText(BATCH.title)).toBeVisible();
-  await admin.getByRole("button", { name: "Approve" }).click();
+  // The slip opens over the page, with the amount to look for and the same button.
+  await admin.getByRole("button", { name: /Bank slip from/ }).click();
+  await expect(admin.getByRole("dialog").getByText(`The slip should show Rs ${BATCH.fee.toLocaleString("en-US")}.`)).toBeVisible();
+  await admin.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(admin.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await teacher.close();
 

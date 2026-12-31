@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MAX_CORRECTED_PHOTOS } from "@/lib/exams/constants";
 import { gradeEssayAction } from "@/lib/exams/marking-actions";
 import { compressImage, uploadFile } from "@/lib/uploads/client";
+import { MarkBar } from "./mark-bar";
 import { useTr } from "@/lib/i18n/admin-client";
 import { useMessage } from "@/lib/i18n/client";
 
@@ -62,6 +63,8 @@ export function GradeForm({
   const value = Number(score);
   const valid = score.trim() !== "" && Number.isFinite(value) && value >= 0 && value <= total;
 
+  const ready = valid && !pending && !uploading;
+
   function save(goNext: boolean) {
     start(async () => {
       const res = await gradeEssayAction({
@@ -78,16 +81,14 @@ export function GradeForm({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="score">{tr("Marks")}</Label>
-        <div className="flex items-center gap-2">
-          <Input id="score" inputMode="decimal" value={score} onChange={(e) => setScore(e.target.value)} className="h-12 w-28 bg-card text-center text-xl font-semibold" aria-invalid={score !== "" && !valid} />
-          <span className="text-lg text-muted-foreground">/ {total}</span>
-          {valid && <span className="ml-auto text-lg font-semibold text-primary">{Math.round((value / total) * 100)}%</span>}
-        </div>
-        {score !== "" && !valid && <p className="text-sm text-destructive">{tr("Between 0 and {max}.", { max: total })}</p>}
-      </div>
+    <form
+      className="space-y-4"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) save(true);
+      }}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="feedback">{tr("Feedback to the student")}</Label>
         <Textarea id="feedback" value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={5} className="bg-card" placeholder={tr("What went well, what to improve…")} />
@@ -110,12 +111,14 @@ export function GradeForm({
         )}
         <Button type="button" variant="outline" size="sm" onClick={() => picker.current?.click()}><ImagePlus /> {tr("Add marked pages")}</Button>
       </div>
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Button onClick={() => save(true)} disabled={!valid || pending || uploading} className="h-11">
-          {pending && <Loader2 className="animate-spin" />} {nextId ? tr("Save & next") : tr("Save marks")}
-        </Button>
-        {nextId && <Button variant="outline" onClick={() => save(false)} disabled={!valid || pending || uploading} className="h-11">{tr("Save")}</Button>}
-      </div>
-    </div>
+      <MarkBar ready={ready} pending={pending} hasNext={Boolean(nextId)} onSave={save}>
+        {score !== "" && !valid && <p role="alert" className="basis-full text-sm text-destructive">{tr("Between 0 and {max}.", { max: total })}</p>}
+        <Label htmlFor="score" className="lg:basis-full max-lg:sr-only">{tr("Marks")}</Label>
+        <Input id="score" inputMode="decimal" autoComplete="off" value={score} onChange={(e) => setScore(e.target.value)} className="h-12 w-16 bg-background px-1 text-center text-xl lg:w-24 font-bold" aria-invalid={score !== "" && !valid} />
+        <span className="mr-1 whitespace-nowrap font-medium text-muted-foreground lg:text-lg">/ {total}</span>
+        {valid && <span className="ml-auto hidden text-lg font-semibold text-primary lg:block">{Math.round((value / total) * 100)}%</span>}
+        <span className="hidden basis-full lg:block" />
+      </MarkBar>
+    </form>
   );
 }

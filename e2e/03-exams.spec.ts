@@ -93,7 +93,7 @@ test("an essay answer is photographed, sent and marked by the teacher", async ({
   await page.goto(`/dashboard/exams/${id}`);
   await page.locator('input[type="file"][multiple]').setInputFiles("e2e/fixtures/page.jpg");
   await page.getByRole("button", { name: "Send 1 page" }).click();
-  await expect(page.getByText("Answers sent.")).toBeVisible();
+  await expect(page.getByText(/^Answers sent\./)).toBeVisible();
 
   const sub = await (await db()).collection("submissions").findOne({ examId: new ObjectId(id), studentId: new ObjectId(await userId(STUDENT.mobile)) });
   expect(sub?.status).toBe("SUBMITTED");

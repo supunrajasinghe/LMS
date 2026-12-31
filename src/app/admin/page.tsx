@@ -1,12 +1,13 @@
-import { ClipboardCheck, GraduationCap, Receipt, Wallet, CalendarCheck } from "lucide-react";
+import { Banknote, FilePlus2, Megaphone, PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader, StatCard } from "@/components/shell/page-header";
+import { PageHeader, Stats } from "@/components/shell/page-header";
 import { StudentsTable } from "@/components/shell/students-table";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { countStudents, listStudents } from "@/lib/students/queries";
 import { adminPaymentStats, revenueByMonth } from "@/lib/cards/queries";
+import { Waiting } from "@/components/admin/waiting";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { currentMonth, formatLkr } from "@/lib/months";
 import { getTr } from "@/lib/i18n/server";
@@ -23,17 +24,33 @@ export default async function AdminHome() {
     adminPaymentStats(month),
     revenueByMonth(month),
   ]);
+  const shortcuts = [
+    { href: "/admin/payments?tab=cash", label: tr("Mark cash"), icon: Banknote },
+    { href: "/admin/materials/new", label: tr("Add material"), icon: FilePlus2 },
+    { href: "/admin/exams/new?type=MCQ", label: tr("New MCQ"), icon: PenLine },
+    { href: "/admin/announcements", label: tr("New announcement"), icon: Megaphone },
+  ];
   return (
     <>
       <PageHeader title={tr("Good day, {name}", { name: user.name.split(" ")[0] })} description={tr("Your classes at a glance.")} />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        <StatCard label={tr("Students")} value={total} hint={tr("Registered")} icon={GraduationCap} />
-        <StatCard label={tr("Active cards")} value={stats.activeCards} hint={tr("This month")} icon={CalendarCheck} />
-        <Link href="/admin/payments" className="contents"><StatCard label={tr("Pending slips")} value={stats.pendingSlips} hint={tr("To approve")} icon={Receipt} /></Link>
-        <Link href="/admin/submissions" className="contents"><StatCard label={tr("To mark")} value={stats.toMark} hint={tr("Essay answers")} icon={ClipboardCheck} /></Link>
-        <StatCard label={tr("Revenue")} value={formatLkr(stats.revenue)} hint={tr("This month")} icon={Wallet} />
+      <Waiting />
+      <nav aria-label={tr("Shortcuts")} className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {shortcuts.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className="flex min-h-14 items-center gap-2.5 rounded-xl border bg-card px-3 py-2 text-sm font-medium leading-tight transition hover:border-primary/50">
+            <Icon className="size-5 shrink-0 text-primary" /> {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-4">
+        <Stats
+          items={[
+            { label: tr("Students"), value: total, hint: tr("Registered") },
+            { label: tr("Active cards"), value: stats.activeCards, hint: tr("This month") },
+            { label: tr("Revenue"), value: formatLkr(stats.revenue), hint: tr("This month") },
+          ]}
+        />
       </div>
-      <div className="mt-6">
+      <div className="mt-4">
         <RevenueChart data={revenue} />
       </div>
       <section className="mt-8">

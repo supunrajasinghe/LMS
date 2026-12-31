@@ -243,7 +243,7 @@ export function SettingsForm({ initial, photoUrl, smsLive }: Props) {
         </ul>
       </Section>
 
-      <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+      <div className="sticky bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-20 lg:bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
         <div className="flex-1">
           <FormAlert message={formError} />
         </div>

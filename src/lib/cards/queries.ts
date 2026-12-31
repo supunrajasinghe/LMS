@@ -6,8 +6,6 @@ import { addMonths, monthRange } from "@/lib/months";
 import { Batch } from "@/models/Batch";
 import { Payment, type PaymentMethod, type PaymentStatus } from "@/models/Payment";
 import { StudentCard, type CardStatus } from "@/models/StudentCard";
-import { TO_MARK } from "@/lib/exams/constants";
-import { Submission } from "@/models/Submission";
 
 export type PaymentRow = {
   id: string;
@@ -161,21 +159,14 @@ export async function listRecentPayments(limit = 30): Promise<PaymentRow[]> {
 export async function adminPaymentStats(month: string) {
   await connectDb();
   const { start, end } = monthRange(month);
-  const [activeCards, pendingSlips, revenue, toMark] = await Promise.all([
+  const [activeCards, revenue] = await Promise.all([
     StudentCard.countDocuments({ month, status: "ACTIVE" }),
-    // Slips, not months: a three-month slip is one thing to approve.
-    Payment.aggregate<{ n: number }>([
-      { $match: { status: "PENDING", method: "BANK_SLIP" } },
-      { $group: { _id: { $ifNull: ["$groupId", "$_id"] } } },
-      { $count: "n" },
-    ]),
     Payment.aggregate<{ total: number }>([
       { $match: { status: "COMPLETED", refundedAt: null, verifiedAt: { $gte: start, $lt: end } } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
-    Submission.countDocuments(TO_MARK),
   ]);
-  return { activeCards, pendingSlips: pendingSlips[0]?.n ?? 0, revenue: revenue[0]?.total ?? 0, toMark };
+  return { activeCards, revenue: revenue[0]?.total ?? 0 };
 }
 
 export type MonthRevenue = { month: string; total: number; byMethod: Record<PaymentMethod, number> };

@@ -11,7 +11,7 @@ laptop widths in English, Sinhala, light and dark, and before/after pictures.
 | 3 | Student app: Home, Classes, Exams, Payments, Profile, loading and empty screens. A screen shows its outline while it loads, and an empty one says what comes there | Done |
 | 4 | Exam screens in both: the clock in a blue bar with progress, amber in the last 5 minutes and red in the last one; bigger answer buttons; results with counts and a "To revise" filter. On a phone the paper's buttons cover the website's bottom menu. `clock`, `timeLevel`, `lineResult` and `countResults` are shared by both | Done |
 | 5 | Public pages: blue home page top with the teacher's photo from Settings (first letter of the name until there is one), then schedule, free papers and how to join; free papers are one tap each; login pages match the app. Still needs the real photo, and a logo if there is one | Done |
-| 6 | Teacher area: waiting work first, simpler lists, easier marking and slip approval | |
+| 6 | Teacher area: slips and answers that wait come first on the home page, with counts in the menu; a bottom bar on phones. A slip opens over the page with Approve under it. Waiting answers are listed by paper, "Save & next" stays with the same paper before going to the next one, and on a phone the marks stay in reach while reading. Edit and delete sit behind one button in the lists | Done |
 
 ## Colour rules
 

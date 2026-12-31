@@ -259,7 +259,7 @@ export function ExamForm({ type, exam, batches, months, defaultMonth }: Props) {
 
       {type === "SHEET" && <SheetBuilder initial={exam?.sheet ?? []} initialSections={exam?.sections ?? []} locked={locked} error={err.sheet} sectionsError={err.sections} />}
 
-      <div className="sticky bottom-0 -mx-4 flex gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+      <div className="sticky bottom-[calc(3.85rem+env(safe-area-inset-bottom))] z-20 lg:bottom-0 -mx-4 flex gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
         <Button type="submit" disabled={pending} className="h-11">
           {pending && <Loader2 className="animate-spin" />} {exam ? tr("Save changes") : type === "SHEET" ? tr("Create answer sheet") : tr("Create exam")}
         </Button>
