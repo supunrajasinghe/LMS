@@ -10,10 +10,12 @@ import { requireRole } from "@/lib/auth/session";
 import { isPdfKey } from "@/lib/exams/constants";
 import { ExamNotFoundError, loadExam } from "@/lib/exams/service";
 import { examView } from "@/lib/exams/student-view";
-import { getLang, getT } from "@/lib/i18n/server";
+import { getLang, getSiteT, getT } from "@/lib/i18n/server";
 import { monthLabel } from "@/lib/months";
 
-export const metadata: Metadata = { title: "Exam" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.exam };
+}
 
 export default async function StudentExamPage({ params }: PageProps<"/dashboard/exams/[id]">) {
   const { id } = await params;

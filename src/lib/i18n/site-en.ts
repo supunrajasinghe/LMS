@@ -1,9 +1,22 @@
 /**
- * English strings for the public pages (D-50): home, free materials, the app's
+ * English strings for the public pages (D-50) and the tab titles (D-52): home, free materials, the app's
  * install page, header, footer, "not found". `site-si.ts` must have the same
  * shape. Apart from `en.ts` because that file is copied into the student app.
  */
 export const siteEn = {
+  /** Browser tab titles of the sign-in pages and the student area. */
+  titles: {
+    login: "Log in",
+    register: "Register",
+    forgot: "Forgot password",
+    home: "Home",
+    classes: "My classes",
+    month: "Class month",
+    exams: "Exams",
+    exam: "Exam",
+    payments: "Payments",
+    payReturn: "Payment",
+  },
   nav: {
     classes: "Classes",
     freeMaterials: "Free materials",

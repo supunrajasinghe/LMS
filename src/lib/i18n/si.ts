@@ -2,6 +2,7 @@
  * සිංහල strings (D-35). A first draft: a native speaker should read every
  * line before launch (see docs/i18n.md).
  */
+import { monthNamesSi } from "@/lib/months";
 import type { Dict } from "./en";
 
 export const si: Dict = {
@@ -385,11 +386,44 @@ export const si: Dict = {
       "That upload does not belong to you.": "එම උඩුගත කිරීම ඔබට අයත් නොවේ.",
       "The upload did not finish. Please upload the file again.": "උඩුගත කිරීම අවසන් නොවීය. කරුණාකර ගොනුව නැවත උඩුගත කරන්න.",
       "That file is too large or of the wrong type.": "එම ගොනුව විශාල වැඩියි, නැතහොත් වැරදි වර්ගයකි.",
+      "This file type is not allowed.": "මෙම වර්ගයේ ගොනු යැවිය නොහැක.",
+      // text the system writes on a payment
+      "Online payment cancelled.": "ඔන්ලයින් ගෙවීම අවලංගු විය.",
+      "Online payment failed.": "ඔන්ලයින් ගෙවීම අසාර්ථක විය.",
+      "Charged back by the bank.": "බැංකුව මුදල ආපසු ලබා ගෙන ඇත.",
+      "Paid online instead.": "ඒ වෙනුවට ඔන්ලයින් ගෙවා ඇත.",
+      "Paid in cash at the class instead.": "ඒ වෙනුවට පන්තියේදී මුදලින් ගෙවා ඇත.",
+      "Waiting for the bank": "බැංකුව තහවුරු කරන තුරු",
+      Cancelled: "අවලංගු විය",
+      "Payment failed": "ගෙවීම අසාර්ථකයි",
+      "Charged back": "බැංකුව මුදල ආපසු ලබා ගෙන ඇත",
+      "Not finished": "අවසන් වී නැත",
+      "Deleted batch": "මකා දැමූ කණ්ඩායම",
+      // sign-up and SMS limits
+      "A valid Sri Lankan mobile number is required.": "නිවැරදි ශ්‍රී ලංකා ජංගම අංකයක් අවශ්‍යයි.",
+      "This mobile number already has an account.": "මෙම ජංගම අංකයට දැනටමත් ගිණුමක් ඇත.",
+      "Confirm your mobile number with the SMS code first.": "මුලින්ම SMS කේතයෙන් ඔබේ ජංගම අංකය තහවුරු කරන්න.",
+      "Too many codes sent to this number. Try again in an hour.": "මෙම අංකයට කේත වැඩි ගණනක් යවා ඇත. පැයකින් නැවත උත්සාහ කරන්න.",
+      "SMS is paused for today. Try again tomorrow or ask the teacher.": "අද සඳහා SMS යැවීම නවතා ඇත. හෙට නැවත උත්සාහ කරන්න, නැතහොත් ගුරුවරයාගෙන් අසන්න.",
+      // rare
+      "Not signed in": "ඔබ ඇතුළු වී නැත",
+      "Log in to open this file": "මෙම ගොනුව විවෘත කිරීමට ඇතුළු වන්න",
+      "Forbidden: no active card for this month": "මෙම මාසයට සක්‍රිය කාඩ්පතක් නැත",
+      Forbidden: "ඔබට මෙයට අවසර නැත",
+      "Not found": "හමු නොවීය",
+      "Not found.": "හමු නොවීය.",
+      "Bad request": "ඉල්ලීම වැරදියි. පිටුව නැවත පූරණය කරන්න.",
+      "Bad request.": "ඉල්ලීම වැරදියි. පිටුව නැවත පූරණය කරන්න.",
+      "Bad answer.": "පිළිතුර සුරැකිය නොහැකි විය. පිටුව නැවත පූරණය කරන්න.",
+      "Request is too large.": "ඉල්ලීම විශාල වැඩියි.",
     },
     patterns: [
       [/^That code is not right\. (\d+) tr(?:y|ies) left\.$/, (n) => `කේතය වැරදියි. තවත් උත්සාහ ${n}ක් ඉතිරියි.`],
       [/^A code was just sent\. You can ask for a new one in (\d+) s\.$/, (s) => `කේතයක් දැන් යැව්වා. තත්පර ${s}කින් නව එකක් ඉල්ලිය හැක.`],
       [/^Slip sent for (\d+) months\./, (n) => `මාස ${n} සඳහා ස්ලිප් එක යැව්වා. ගුරුවරයා අනුමත කළ වහාම ඒවා විවෘත වේ.`],
+      [/^You already have an active card for (.+)\.$/, (m) => `ඔබට ${monthNamesSi(m)} සඳහා දැනටමත් සක්‍රිය කාඩ්පතක් ඇත.`],
+      [/^A slip for (.+) is already waiting for approval\.$/, (m) => `${monthNamesSi(m)} සඳහා ස්ලිප් එකක් දැනටමත් අනුමැතිය බලාපොරොත්තුවෙන් පවතී.`],
+      [/^File is too large \(max (\d+) MB\)\.$/, (n) => `ගොනුව විශාල වැඩියි (උපරිම MB ${n}).`],
       [/^Choose 1 to (\d+) months\.?$/, (n) => `මාස 1 සිට ${n} දක්වා තෝරන්න.`],
       [/^At most (\d+) months$/, (n) => `උපරිම මාස ${n}`],
       [/^At most (\d+) photos\.$/, (n) => `උපරිම ඡායාරූප ${n}`],

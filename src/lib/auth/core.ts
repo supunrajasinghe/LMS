@@ -12,12 +12,13 @@ import { getDb } from "@/lib/db/mongo";
 import { SmsLimitError } from "@/lib/sms";
 import { consumeVerified, issueCode, OtpError, verifyCode } from "@/lib/sms/otp";
 import { auth } from "./auth";
+import { toLang, type Lang } from "@/lib/i18n";
 import { DISTRICTS, examYearOptions, formatMobile, normalizeSriLankaMobile, placeholderEmailFor } from "./fields";
 import { clearLoginLimit, countLogin, LoginLimitError, networkOf } from "./login-limit";
 
 export type Fail = { ok: false; error?: string; fieldErrors?: Record<string, string>; limited?: boolean };
 /** `token`: the signed session token the app sends as `Authorization: Bearer`. */
-export type SignedIn = { ok: true; role: string | null | undefined; token: string };
+export type SignedIn = { ok: true; role: string | null | undefined; token: string; user: { id: string; lang: Lang | null } };
 
 function firstErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
@@ -44,10 +45,11 @@ function apiMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-const signedIn = (headers: Headers, user: unknown): SignedIn => ({
+const signedIn = (headers: Headers, user: { id: string }): SignedIn => ({
   ok: true,
   role: (user as { role?: string }).role,
   token: headers.get("set-auth-token") ?? "",
+  user: { id: user.id, lang: (user as { lang?: string | null }).lang ? toLang((user as { lang?: string | null }).lang) : null },
 });
 
 /* ---------- sign in ---------- */

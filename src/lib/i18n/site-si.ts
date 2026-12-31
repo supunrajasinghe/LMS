@@ -5,6 +5,18 @@
 import type { SiteDict } from "./site-en";
 
 export const siteSi: SiteDict = {
+  titles: {
+    login: "ඇතුළු වන්න",
+    register: "ලියාපදිංචි වන්න",
+    forgot: "මුරපදය අමතකද",
+    home: "මුල් පිටුව",
+    classes: "මගේ පන්ති",
+    month: "පන්ති මාසය",
+    exams: "විභාග",
+    exam: "විභාගය",
+    payments: "ගෙවීම්",
+    payReturn: "ගෙවීම",
+  },
   nav: {
     classes: "පන්ති",
     freeMaterials: "නොමිලේ පාඩම් ද්‍රව්‍ය",

@@ -12,9 +12,11 @@ import { hasActiveCard } from "@/lib/cards/service";
 import { countMonthMaterials, monthMaterials } from "@/lib/classes/queries";
 import { listStudentExams } from "@/lib/exams/student-queries";
 import { isMonthKey, monthLabel, payableMonths } from "@/lib/months";
-import { getLang, getT } from "@/lib/i18n/server";
+import { getLang, getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Class month" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.month };
+}
 
 export default async function MonthPage({ params }: PageProps<"/dashboard/classes/[batchId]/[month]">) {
   const { batchId, month } = await params;

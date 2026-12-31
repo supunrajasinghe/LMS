@@ -15,10 +15,12 @@ import { StudentAnnouncements } from "@/components/dashboard/announcements";
 import { studentAnnouncements } from "@/lib/announcements/service";
 import { studentCardStats } from "@/lib/classes/queries";
 import { studentExamStats } from "@/lib/exams/student-queries";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 import { currentMonth } from "@/lib/months";
 
-export const metadata: Metadata = { title: "My classes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.home };
+}
 
 export default async function StudentHome() {
   const user = await requireRole("STUDENT", "/dashboard");

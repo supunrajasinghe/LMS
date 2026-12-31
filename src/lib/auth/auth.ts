@@ -49,6 +49,8 @@ export const auth = betterAuth({
       school: { type: "string", required: false },
       district: { type: "string", required: false },
       examYear: { type: "string", required: false },
+      // "en" | "si", set through setUserLang (D-52).
+      lang: { type: "string", required: false, input: false },
     },
   },
   session: {

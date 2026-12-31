@@ -9,9 +9,12 @@ import { requireRole } from "@/lib/auth/session";
 import { formatLkr, monthLabel, monthsText } from "@/lib/months";
 import { findOwnOrder } from "@/lib/payhere/service";
 import { payhereStatusText } from "@/lib/payhere/status";
-import { getLang, getT } from "@/lib/i18n/server";
+import { translateMessage } from "@/lib/i18n";
+import { getLang, getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Payment" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.payReturn };
+}
 
 /**
  * Where PayHere sends the student back. The browser's return proves nothing:
@@ -51,7 +54,7 @@ export default async function PaymentReturnPage({ searchParams }: PageProps<"/da
         ) : failed ? (
           <>
             <XCircle className="mx-auto size-12 text-destructive" />
-            <p className="mt-3 text-lg font-semibold">{payhereStatusText(order.payhereStatus)}</p>
+            <p className="mt-3 text-lg font-semibold">{translateMessage(t, payhereStatusText(order.payhereStatus))}</p>
             <p className="mt-1 text-sm text-muted-foreground">{r.failedBody}</p>
             <Button asChild variant="outline" className="mt-5">
               <Link href={`/dashboard/payments?batch=${order.batchId}&month=${order.month}`}>{r.back}</Link>

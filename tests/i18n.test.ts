@@ -4,6 +4,7 @@ import { en } from "@/lib/i18n/en";
 import { si } from "@/lib/i18n/si";
 import { siteEn } from "@/lib/i18n/site-en";
 import { siteSi } from "@/lib/i18n/site-si";
+import { payhereStatusText } from "@/lib/payhere/status";
 import { dayMonth, monthLabel, monthsText } from "@/lib/months";
 
 /** Every leaf path in a dictionary, with its kind (string, function, array length). Sinhala may ignore an argument English needs (plurals). */
@@ -51,6 +52,12 @@ describe("translateMessage", () => {
     expect(translateMessage(DICTS.si, "Slip sent for 3 months. They unlock as soon as the teacher approves it.")).toMatch(/^මාස 3/);
   });
 
+  it("names the months of a message in Sinhala", () => {
+    expect(translateMessage(DICTS.si, "You already have an active card for December 2026, January 2027.")).toContain("2026 දෙසැම්බර්, 2027 ජනවාරි");
+    expect(translateMessage(DICTS.si, "A slip for May 2027 is already waiting for approval.")).toMatch(/^2027 මැයි/);
+    expect(translateMessage(DICTS.si, "File is too large (max 10 MB).")).toContain("10");
+  });
+
   it("leaves unknown messages and English as they are", () => {
     expect(translateMessage(DICTS.si, "Something new went wrong.")).toBe("Something new went wrong.");
     expect(translateMessage(DICTS.en, "Choose a batch")).toBe("Choose a batch");
@@ -64,6 +71,12 @@ describe("translateMessage", () => {
       "This mobile number already has an account. Log in instead.",
       "Upload a photo of the slip",
       "Send either photos or one PDF, not both.",
+      "This file type is not allowed.",
+      "Online payment cancelled.",
+      "Paid in cash at the class instead.",
+      "Too many codes sent to this number. Try again in an hour.",
+      "SMS is paused for today. Try again tomorrow or ask the teacher.",
+      ...[2, 0, -1, -2, -3, null].filter((c) => c !== 2).map(payhereStatusText),
     ];
     for (const m of fixed) expect(translateMessage(DICTS.si, m)).not.toBe(m);
   });

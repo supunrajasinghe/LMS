@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { RegisterForm } from "@/components/auth/register-form";
 import { examYearOptions, homeFor } from "@/lib/auth/fields";
 import { getSession } from "@/lib/auth/session";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Register" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.register };
+}
 
 export default async function RegisterPage() {
   const session = await getSession();

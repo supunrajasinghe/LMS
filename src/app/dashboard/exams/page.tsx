@@ -3,9 +3,11 @@ import { ExamList } from "@/components/exams/exam-list";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireRole } from "@/lib/auth/session";
 import { isMissed, isToDo, listStudentExams } from "@/lib/exams/student-queries";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Exams" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.exams };
+}
 
 export default async function StudentExamsPage() {
   const user = await requireRole("STUDENT", "/dashboard/exams");

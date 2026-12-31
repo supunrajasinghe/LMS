@@ -9,6 +9,7 @@ export type Lang = "en" | "si";
 export type { Dict };
 
 export const LANG_COOKIE = "lms_lang";
+export const LANG_COOKIE_AGE = 365 * 24 * 60 * 60;
 export const LANGS: Lang[] = ["en", "si"];
 
 export function toLang(v: unknown): Lang {

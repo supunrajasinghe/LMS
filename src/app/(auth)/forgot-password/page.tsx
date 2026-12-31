@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { homeFor } from "@/lib/auth/fields";
 import { getSession } from "@/lib/auth/session";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Forgot password" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.forgot };
+}
 
 export default async function ForgotPasswordPage() {
   const session = await getSession();

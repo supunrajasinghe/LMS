@@ -35,6 +35,16 @@ export function monthLabel(month: string, style: "long" | "short" = "long", lang
   return new Intl.DateTimeFormat("en-LK", { month: style, year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
 }
 
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "December 2026, January 2027" inside a server message, in Sinhala. */
+export function monthNamesSi(text: string): string {
+  return text.replace(/\b([A-Z][a-z]+) (\d{4})\b/g, (all, name: string, y: string) => {
+    const i = EN_MONTHS.indexOf(name);
+    return i < 0 ? all : `${y} ${SI_MONTHS[i]}`;
+  });
+}
+
 /** "8 Dec" / "දෙසැ 8" in Asia/Colombo. */
 export function dayMonth(date: Date, lang: "en" | "si" = "en"): string {
   if (lang === "si") {

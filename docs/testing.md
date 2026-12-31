@@ -37,6 +37,7 @@ matter (plan 0001, D-36):
 | `14-material-access.spec.ts` | The same for tutes and lessons; editing one that is already uploaded |
 | `15-public-sinhala.spec.ts` | Public pages in Sinhala, the choice carried to sign-in, no sideways scrolling on a small phone |
 | `16-sinhala-settings.spec.ts` | Sinhala boxes in Settings, and the English fallback on the home page |
+| `17-student-language.spec.ts` | Tab titles, `<html lang>`, the language on the account, a new device, the app's route |
 
 ### What it runs against
 

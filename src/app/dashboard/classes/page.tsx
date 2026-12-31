@@ -7,11 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
 import { givenMaterials, studentClasses, type MonthTile } from "@/lib/classes/queries";
 import type { Dict, Lang } from "@/lib/i18n";
-import { getLang, getT } from "@/lib/i18n/server";
+import { getLang, getSiteT, getT } from "@/lib/i18n/server";
 import { formatLkr, monthLabel, payableMonths } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "My classes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.classes };
+}
 
 function Tile({ batchId, tile, payable, t, lang }: { batchId: string; tile: MonthTile; payable: boolean; t: Dict; lang: Lang }) {
   const label = monthLabel(tile.month, "long", lang);

@@ -1,4 +1,5 @@
 import { Receipt } from "lucide-react";
+import { translateMessage } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { dayMonth, formatLkr, monthLabel } from "@/lib/months";
 import type { PaymentRow } from "@/lib/cards/queries";
@@ -22,7 +23,7 @@ export async function StudentPaymentList({ payments }: { payments: PaymentRow[] 
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-medium">{monthLabel(p.month, "long", lang)}</p>
-              <p className="truncate text-sm text-muted-foreground">{p.batchTitle}</p>
+              <p className="truncate text-sm text-muted-foreground">{translateMessage(t, p.batchTitle)}</p>
             </div>
             <StatusBadge status={p.refundedAt ? "REFUNDED" : p.status} />
           </div>
@@ -38,7 +39,7 @@ export async function StudentPaymentList({ payments }: { payments: PaymentRow[] 
             <p className="mt-2 rounded-md bg-muted px-2.5 py-1.5 text-sm text-muted-foreground">{h.refunded(p.refundNote)}</p>
           )}
           {p.status === "REJECTED" && p.rejectionReason && (
-            <p className="mt-2 rounded-md bg-destructive/5 px-2.5 py-1.5 text-sm text-destructive">{p.rejectionReason}</p>
+            <p className="mt-2 rounded-md bg-destructive/5 px-2.5 py-1.5 text-sm text-destructive">{translateMessage(t, p.rejectionReason)}</p>
           )}
         </li>
       ))}

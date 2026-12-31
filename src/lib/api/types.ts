@@ -4,6 +4,7 @@
  */
 import type { ExamType } from "@/lib/exams/constants";
 import type { SheetAnswer, SheetKind, SheetLine, SheetSection, WritingSpace } from "@/lib/exams/sheet";
+import type { Lang } from "@/lib/i18n";
 import type { MaterialType } from "@/lib/materials/constants";
 
 /** TIME_UP: an answer arrived after the paper's clock ran out. */
@@ -43,6 +44,8 @@ export type Me = {
   school: string | null;
   district: string | null;
   examYear: string | null;
+  /** Picked on the website or in the app; null when never picked. */
+  lang: Lang | null;
 };
 
 export type Session = { token: string };

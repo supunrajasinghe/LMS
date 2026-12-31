@@ -1,15 +1,19 @@
 "use client";
 
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useEffect } from "react";
 import { DICTS, translateMessage, type Dict, type Lang } from ".";
 
 const LangContext = createContext<Lang>("en");
 
-/** Wraps the public pages, the sign-in pages and the student area. Elsewhere useT() is English. */
+/** Wraps the public pages, the sign-in pages the student area and (always English) the teacher area. */
 export function I18nProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+  // Moving between areas keeps the root layout, so <html lang> has to follow here.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   return (
     <LangContext.Provider value={lang}>
-      <div lang={lang === "si" ? "si" : "en"} className="contents">{children}</div>
+      <div lang={lang} className="contents">{children}</div>
     </LangContext.Provider>
   );
 }

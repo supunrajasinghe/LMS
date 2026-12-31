@@ -9,9 +9,11 @@ import { listStudentPayments } from "@/lib/cards/queries";
 import { payableMonths } from "@/lib/months";
 import { payhereEnabled } from "@/lib/payhere/config";
 import { getSite } from "@/lib/settings/site";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Payments" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.payments };
+}
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/dashboard/payments">) {
   const user = await requireRole("STUDENT", "/dashboard/payments");

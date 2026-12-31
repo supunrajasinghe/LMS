@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { homeFor } from "@/lib/auth/fields";
 import { getSession } from "@/lib/auth/session";
-import { getT } from "@/lib/i18n/server";
+import { getSiteT, getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Log in" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteT()).titles.login };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const session = await getSession();

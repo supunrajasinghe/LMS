@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { completeSignUp, REGISTER_KEYS, resendSignUpCode, signIn, startSignUp } from "./core";
 import { homeFor } from "./fields";
+import { matchLang } from "./lang";
 
 export type FormState = {
   error?: string;
@@ -30,6 +31,7 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   const identifier = String(form.get("identifier") ?? "");
   const res = await signIn({ identifier, password: form.get("password") ?? "" }, await headers());
   if (!res.ok) return { error: res.error, fieldErrors: res.fieldErrors, values: { identifier } };
+  await matchLang(res.user);
   redirect(landingFor(res.role, safeNext(form.get("next"))));
 }
 
@@ -67,5 +69,6 @@ export async function completeSignUpAction(_prev: SignUpState, form: FormData): 
   const { raw, values } = readRegister(form);
   const res = await completeSignUp(raw, String(form.get("code") ?? ""), await headers());
   if (!res.ok) return { step: res.step, sentTo: res.sentTo, error: res.error, fieldErrors: res.fieldErrors, values };
+  await matchLang(res.user);
   redirect(landingFor(res.role, null));
 }
