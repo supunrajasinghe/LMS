@@ -1,8 +1,10 @@
 import { BookOpen, ClipboardList, Download, FileText, PlayCircle, ScrollText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { SiteDict } from "@/lib/i18n/site-en";
+import { getSiteT } from "@/lib/i18n/server";
 import type { PublicMaterial } from "@/lib/materials/public";
-import { MATERIAL_TYPE_LABELS, type MaterialType } from "@/models/Material";
+import type { MaterialType } from "@/models/Material";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<MaterialType, typeof FileText> = {
@@ -26,7 +28,7 @@ function formatSize(bytes: number | null): string | null {
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function MaterialCard({ material }: { material: PublicMaterial }) {
+function MaterialCard({ material, t }: { material: PublicMaterial; t: SiteDict["materials"] }) {
   const Icon = ICONS[material.type];
   const href = material.type === "VIDEO" ? material.videoUrl : material.fileUrl;
   const size = formatSize(material.fileSize);
@@ -39,7 +41,7 @@ export function MaterialCard({ material }: { material: PublicMaterial }) {
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-muted-foreground">
-              {MATERIAL_TYPE_LABELS[material.type]}
+              {t.types[material.type]}
             </span>
             {material.year && (
               <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">{material.year}</Badge>
@@ -52,17 +54,17 @@ export function MaterialCard({ material }: { material: PublicMaterial }) {
         <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{material.description}</p>
       )}
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <span className="text-xs text-muted-foreground">{size ?? (material.type === "VIDEO" ? "Free seminar" : "Free")}</span>
+        <span className="text-xs text-muted-foreground">{size ?? (material.type === "VIDEO" ? t.freeSeminar : t.free)}</span>
         {href ? (
           <Button size="sm" variant="secondary" asChild>
             <a href={href} target="_blank" rel="noreferrer">
               {material.type === "VIDEO" ? <PlayCircle /> : <Download />}
-              {material.type === "VIDEO" ? "Watch" : "Download"}
+              {material.type === "VIDEO" ? t.watch : t.download}
             </a>
           </Button>
         ) : (
           <Button size="sm" variant="secondary" disabled>
-            <Download /> Soon
+            <Download /> {t.soon}
           </Button>
         )}
       </div>
@@ -70,20 +72,21 @@ export function MaterialCard({ material }: { material: PublicMaterial }) {
   );
 }
 
-export function MaterialGrid({ materials }: { materials: PublicMaterial[] }) {
+export async function MaterialGrid({ materials }: { materials: PublicMaterial[] }) {
+  const t = (await getSiteT()).materials;
   if (materials.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed bg-card/60 px-6 py-14 text-center">
         <FileText className="mx-auto size-8 text-muted-foreground" />
-        <p className="mt-3 font-medium">No materials here yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">New papers and notes are added every week.</p>
+        <p className="mt-3 font-medium">{t.emptyTitle}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t.emptyBody}</p>
       </div>
     );
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {materials.map((m) => (
-        <MaterialCard key={m.id} material={m} />
+        <MaterialCard key={m.id} material={m} t={t} />
       ))}
     </div>
   );

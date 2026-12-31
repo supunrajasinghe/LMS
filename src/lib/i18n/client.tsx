@@ -5,7 +5,7 @@ import { DICTS, translateMessage, type Dict, type Lang } from ".";
 
 const LangContext = createContext<Lang>("en");
 
-/** Wraps the student area and the sign-in pages. Elsewhere useT() is English. */
+/** Wraps the public pages, the sign-in pages and the student area. Elsewhere useT() is English. */
 export function I18nProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return (
     <LangContext.Provider value={lang}>

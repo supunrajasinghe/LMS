@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { MATERIAL_TYPE_LABELS, MATERIAL_TYPES, type MaterialType } from "@/models/Material";
+import { getSiteT } from "@/lib/i18n/server";
+import { MATERIAL_TYPES, type MaterialType } from "@/models/Material";
 import { cn } from "@/lib/utils";
 
 /** Link-based chips (no client JS): `basePath?type=…`, keeping other params. */
-export function TypeFilter({
+export async function TypeFilter({
   basePath,
   active,
   params = {},
@@ -14,6 +15,7 @@ export function TypeFilter({
   params?: Record<string, string | undefined>;
   hash?: string;
 }) {
+  const t = (await getSiteT()).materials;
   const href = (type?: MaterialType) => {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v && k !== "type") sp.set(k, v);
@@ -38,8 +40,8 @@ export function TypeFilter({
   );
   return (
     <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-      {chip("All", !active, href())}
-      {MATERIAL_TYPES.map((t) => chip(MATERIAL_TYPE_LABELS[t], active === t, href(t)))}
+      {chip(t.all, !active, href())}
+      {MATERIAL_TYPES.map((type) => chip(t.types[type], active === type, href(type)))}
     </div>
   );
 }

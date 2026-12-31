@@ -35,6 +35,7 @@ matter (plan 0001, D-36):
 | `12-student-app.spec.ts` | The app's install page and the versions it reports |
 | `13-paper-access.spec.ts` | Who can open a paper: several batches, chosen students, all |
 | `14-material-access.spec.ts` | The same for tutes and lessons; editing one that is already uploaded |
+| `15-public-sinhala.spec.ts` | Public pages in Sinhala, the choice carried to sign-in, no sideways scrolling on a small phone |
 
 ### What it runs against
 

@@ -1,6 +1,6 @@
 /**
- * Student-facing language (plan 0001 D-35). English by default; Sinhala when
- * the `lms_lang` cookie says so. No URL prefix: public pages stay English.
+ * Language of the public pages and the student area (plan 0001 D-35, D-50).
+ * English by default; Sinhala when the `lms_lang` cookie says so. No URL prefix.
  */
 import { en, type Dict } from "./en";
 import { si } from "./si";

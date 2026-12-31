@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DICTS, toLang, translateMessage } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
 import { si } from "@/lib/i18n/si";
+import { siteEn } from "@/lib/i18n/site-en";
+import { siteSi } from "@/lib/i18n/site-si";
 import { dayMonth, monthLabel, monthsText } from "@/lib/months";
 
 /** Every leaf path in a dictionary, with its kind (string, function, array length). Sinhala may ignore an argument English needs (plurals). */
@@ -17,6 +19,11 @@ describe("dictionaries", () => {
   it("si has exactly the keys of en (messages aside)", () => {
     const strip = (d: typeof en) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== "messages"));
     expect(shape(strip(si))).toEqual(shape(strip(en)));
+  });
+
+  it("the public pages have the same keys, and as many steps and points, in both", () => {
+    expect(shape(siteSi)).toEqual(shape(siteEn));
+    expect(siteSi.app.steps("PoliLab")).toHaveLength(siteEn.app.steps("PoliLab").length);
   });
 
   it("has a Sinhala status label for every status English has", () => {

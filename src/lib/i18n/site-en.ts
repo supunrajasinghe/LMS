@@ -1,0 +1,95 @@
+/**
+ * English strings for the public pages (D-50): home, free materials, the app's
+ * install page, header, footer, "not found". `site-si.ts` must have the same
+ * shape. Apart from `en.ts` because that file is copied into the student app.
+ */
+export const siteEn = {
+  nav: {
+    classes: "Classes",
+    freeMaterials: "Free materials",
+    archive: "Archive",
+    login: "Log in",
+    register: "Register",
+    myClasses: "My classes",
+    teacherArea: "Teacher area",
+  },
+  footer: {
+    learn: "Learn",
+    freeMaterials: "Free materials",
+    schedule: "Class schedule",
+    app: "Student app",
+    join: "Join a class",
+    contact: "Contact",
+  },
+  home: {
+    headline: (subject: string) => `A/L ${subject},`,
+    headlineEnd: "taught to score.",
+    intro: (teacher: string) =>
+      `Join ${teacher}'s classes in the hall or online. Monthly tutes, recorded lessons, timed MCQ papers with instant results, and structured essays marked by the teacher.`,
+    registerCta: "Register as a student",
+    browse: "Browse free papers",
+    mcqBadge: "Online MCQ · instant marks",
+    step: (n: number) => `Step ${n}`,
+    steps: [
+      { title: "Register free", body: "Create your student account with your mobile number and get your student code." },
+      { title: "Activate your monthly card", body: "Pay the class fee by bank slip, cash at class, or online. Your month unlocks once it's confirmed." },
+      { title: "Learn and practise", body: "Watch lessons, download tutes, sit timed MCQ papers and get your essays marked." },
+    ],
+    scheduleTitle: "Class schedule",
+    scheduleBody: "Hall and online batches for each A/L year.",
+    freeTitle: "Free learning materials",
+    freeBody: "Past papers, model papers, notes and seminar recordings — no login needed.",
+    seeAll: "See all",
+    readyTitle: "Ready for your A/L?",
+    readyBody: "Register in a minute and get your student code today.",
+    readyCta: "Create student account",
+  },
+  materials: {
+    title: "Free materials",
+    body: "Every free past paper, model paper, note and seminar in one place.",
+    searchPh: "Search by title or topic",
+    year: "Year",
+    allYears: "All years",
+    search: "Search",
+    all: "All",
+    types: { TUTE: "Notes & tutes", PAST_PAPER: "Past papers", MODEL_PAPER: "Model papers", SYLLABUS: "Syllabus", VIDEO: "Videos" },
+    free: "Free",
+    freeSeminar: "Free seminar",
+    watch: "Watch",
+    download: "Download",
+    soon: "Soon",
+    emptyTitle: "No materials here yet",
+    emptyBody: "New papers and notes are added every week.",
+  },
+  app: {
+    metaTitle: "Student app",
+    metaDescription: "Install the student app on an Android phone.",
+    title: (short: string) => `${short} student app`,
+    intro: "Your classes, papers and marks, on your phone.",
+    download: "Download for Android",
+    free: "Free",
+    version: (v: string) => `Version ${v}`,
+    soon: "The app is coming soon. Until then, everything works on this website.",
+    loginHere: "Log in on the website",
+    qrAlt: "QR code of this page",
+    scan: "Scan with your phone's camera",
+    points: [
+      "Sit papers on your phone",
+      "Answers stay safe when the connection drops",
+      "Photograph essay answers and bank slips",
+      "Know when a paper opens or is marked",
+    ],
+    howTo: "How to install",
+    steps: (short: string) => [
+      "Open this page on your Android phone and tap Download for Android.",
+      "Open the downloaded file. If the phone asks, allow your browser to install apps.",
+      `Tap Install, then open ${short}.`,
+      "Log in with the same mobile number and password as on this website.",
+    ],
+    onlyHere: "Install the app only from this page. A copy sent by someone else may not be ours.",
+    iphone: "Use this website in Safari. To keep it on your home screen, tap Share, then Add to Home Screen.",
+  },
+  notFound: { title: "Page not found", back: "Back to home" },
+};
+
+export type SiteDict = typeof siteEn;
