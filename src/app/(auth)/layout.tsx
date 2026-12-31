@@ -14,10 +14,10 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <I18nProvider lang={lang}>
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
-      <aside className="relative hidden overflow-hidden bg-primary p-10 text-primary-foreground lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-hero p-10 text-hero-foreground lg:flex lg:flex-col">
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-highlight/25 blur-3xl" />
-        <div className="relative [&_a]:text-primary-foreground [&_span.grid]:bg-white [&_span.grid]:text-primary">
+        <div className="relative [&_a]:text-hero-foreground [&_span.grid]:bg-white [&_span.grid]:text-hero">
           <Logo name={site.name} />
         </div>
         <div className="relative mt-auto max-w-md">
@@ -26,7 +26,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           </h2>
           <ul className="mt-8 space-y-4">
             {points.map((p) => (
-              <li key={p.text} className="flex gap-3 text-primary-foreground/90">
+              <li key={p.text} className="flex gap-3 text-hero-foreground/90">
                 <p.icon className="mt-0.5 size-5 shrink-0" />
                 <span>{p.text}</span>
               </li>

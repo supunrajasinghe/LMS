@@ -65,13 +65,13 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
         <form action="/api/admin/payments/export" method="get" className="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border bg-card p-4">
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">{tr("Download payments received in")}</span>
-            <select name="month" defaultValue={currentMonth()} className="h-9 rounded-md border bg-background px-2 text-sm">
+            <select name="month" defaultValue={currentMonth()} className="h-10 rounded-lg border bg-background px-2 text-sm">
               {Array.from({ length: 12 }, (_, i) => addMonths(currentMonth(), -i)).map((m) => (
                 <option key={m} value={m}>{monthLabel(m, "long", tr.lang)}</option>
               ))}
             </select>
           </label>
-          <Button type="submit" variant="outline" size="sm" className="h-9">
+          <Button type="submit" variant="outline" size="sm" className="h-10">
             <Download /> {tr("CSV for Excel")}
           </Button>
         </form>

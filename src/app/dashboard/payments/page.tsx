@@ -34,7 +34,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/dashboa
         description={payOnline ? p.descOnline : p.descSlip}
       />
       {cancelled && (
-        <p className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <p className="mb-4 rounded-xl border border-highlight/40 bg-highlight/15 px-4 py-3 text-sm text-highlight-foreground">
           {p.cancelled}
         </p>
       )}

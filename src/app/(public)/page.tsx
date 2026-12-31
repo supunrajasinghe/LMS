@@ -24,7 +24,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.9_0.06_264/.7),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.95_0.06_80/.6),transparent)] dark:bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.4_0.12_264/.45),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.45_0.08_70/.18),transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.91_0.05_225/.7),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.95_0.06_80/.6),transparent)] dark:bg-[radial-gradient(60rem_30rem_at_80%_-10%,oklch(0.42_0.08_230/.45),transparent),radial-gradient(40rem_24rem_at_-10%_10%,oklch(0.45_0.08_70/.18),transparent)]"
         />
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] md:pb-20 md:pt-20">
           <div>
@@ -159,12 +159,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
       {/* CTA */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-primary px-6 py-10 text-primary-foreground sm:px-10 md:flex-row md:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-hero px-6 py-10 text-hero-foreground sm:px-10 md:flex-row md:items-center">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">{t.readyTitle}</h2>
-            <p className="mt-1 text-primary-foreground/80">{t.readyBody}</p>
+            <p className="mt-1 text-hero-foreground/80">{t.readyBody}</p>
           </div>
-          <Button size="lg" variant="secondary" asChild className="h-11 px-6">
+          <Button size="lg" variant="cta" asChild className="h-11 px-6">
             <Link href="/register">{t.readyCta} <ArrowRight /></Link>
           </Button>
         </div>

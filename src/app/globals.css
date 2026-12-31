@@ -5,65 +5,74 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * LMS theme. Ink-blue primary (trust, study) with a saffron accent used
- * sparingly for highlights and "free" badges. Light by default; .dark below
- * (D-37) follows the device or the student's sun/moon choice.
+ * LMS theme (D-54): peacock blue for the brand and actions, marigold for the
+ * one next step on a screen. Green, amber and red are kept for active, waiting
+ * and wrong. --hero is the strong brand block with white text, the same in
+ * both themes; --cta is the marigold button on it. The student app has the
+ * same values in LMS-mobile/src/global.css and src/theme/colors.ts: change
+ * them together. Light by default; .dark follows the device or the sun/moon
+ * choice (D-37).
  */
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --background: oklch(0.985 0.004 250);
-  --foreground: oklch(0.21 0.03 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.03 262);
-  --primary: oklch(0.42 0.15 264);
-  --primary-foreground: oklch(0.985 0.005 250);
-  --secondary: oklch(0.955 0.015 260);
-  --secondary-foreground: oklch(0.3 0.08 264);
-  --muted: oklch(0.96 0.008 255);
-  --muted-foreground: oklch(0.5 0.025 260);
-  --accent: oklch(0.95 0.03 262);
-  --accent-foreground: oklch(0.32 0.12 264);
-  --highlight: oklch(0.8 0.16 75);
-  --highlight-foreground: oklch(0.3 0.07 60);
-  --success: oklch(0.6 0.13 155);
-  --success-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.91 0.012 258);
-  --input: oklch(0.89 0.014 258);
-  --ring: oklch(0.55 0.16 264);
+  --background: #f6f9fa;
+  --foreground: #10222b;
+  --card: #ffffff;
+  --card-foreground: #10222b;
+  --popover: #ffffff;
+  --popover-foreground: #10222b;
+  --primary: #0a4c68;
+  --primary-foreground: #ffffff;
+  --hero: #0a4c68;
+  --hero-foreground: #ffffff;
+  --cta: #f6a821;
+  --cta-foreground: #2b1a00;
+  --secondary: #e6f0f4;
+  --secondary-foreground: #12394a;
+  --muted: #edf2f4;
+  --muted-foreground: #526670;
+  --accent: #e0eff4;
+  --accent-foreground: #0a4059;
+  --highlight: #f6a821;
+  --highlight-foreground: #6b4200;
+  --success: #1a6e41;
+  --success-foreground: #ffffff;
+  --destructive: #c92a2a;
+  --border: #dae4e8;
+  --input: #c3d1d7;
+  --ring: #2c86a8;
 }
 
-/*
- * Dark: navy ink surfaces, a lighter periwinkle primary with dark text on it
- * (white on a mid blue reads poorly on a dark page), softened status colours.
- */
+/* Dark: deep teal-ink surfaces and a light peacock primary with dark text on it. */
 .dark {
   color-scheme: dark;
-  --background: oklch(0.17 0.025 264);
-  --foreground: oklch(0.94 0.01 255);
-  --card: oklch(0.21 0.03 264);
-  --card-foreground: oklch(0.94 0.01 255);
-  --popover: oklch(0.235 0.03 264);
-  --popover-foreground: oklch(0.94 0.01 255);
-  --primary: oklch(0.74 0.12 266);
-  --primary-foreground: oklch(0.18 0.04 264);
-  --secondary: oklch(0.26 0.035 264);
-  --secondary-foreground: oklch(0.9 0.03 264);
-  --muted: oklch(0.245 0.025 264);
-  --muted-foreground: oklch(0.71 0.02 260);
-  --accent: oklch(0.28 0.045 264);
-  --accent-foreground: oklch(0.92 0.04 264);
-  --highlight: oklch(0.78 0.15 75);
-  --highlight-foreground: oklch(0.87 0.11 82);
-  --success: oklch(0.72 0.14 155);
-  --success-foreground: oklch(0.18 0.04 155);
-  --destructive: oklch(0.7 0.18 25);
-  --border: oklch(0.31 0.03 264);
-  --input: oklch(0.35 0.03 264);
-  --ring: oklch(0.7 0.13 266);
+  --background: #0a151a;
+  --foreground: #e6eff2;
+  --card: #11212a;
+  --card-foreground: #e6eff2;
+  --popover: #162933;
+  --popover-foreground: #e6eff2;
+  --primary: #7cc4df;
+  --primary-foreground: #06202b;
+  --hero: #0d4a63;
+  --hero-foreground: #ffffff;
+  --cta: #f6a821;
+  --cta-foreground: #2b1a00;
+  --secondary: #1a323d;
+  --secondary-foreground: #d3e6ee;
+  --muted: #172a33;
+  --muted-foreground: #9aadb6;
+  --accent: #17323e;
+  --accent-foreground: #d6edf6;
+  --highlight: #f0a92f;
+  --highlight-foreground: #f8cd7d;
+  --success: #5cc98a;
+  --success-foreground: #04190d;
+  --destructive: #fa6d68;
+  --border: #24363f;
+  --input: #2e444f;
+  --ring: #5faecb;
 }
 
 @theme inline {
@@ -76,6 +85,10 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

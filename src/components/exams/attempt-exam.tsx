@@ -94,10 +94,10 @@ export async function AttemptExam({ view, subtitle, back }: { view: ExamView; su
   return (
     <>
       {header}
-      <section className="mb-6 flex flex-col items-center gap-2 rounded-2xl bg-primary p-6 text-center text-primary-foreground sm:flex-row sm:justify-between sm:text-left">
+      <section className="mb-6 flex flex-col items-center gap-2 rounded-2xl bg-hero p-6 text-center text-hero-foreground sm:flex-row sm:justify-between sm:text-left">
         <div>
-          <p className="text-sm text-primary-foreground/75">{complete ? t.exam.yourScore : s.soFar}</p>
-          <p className="text-4xl font-semibold tabular-nums">{score}<span className="text-2xl text-primary-foreground/70">/{totalMarks}</span></p>
+          <p className="text-sm text-hero-foreground/75">{complete ? t.exam.yourScore : s.soFar}</p>
+          <p className="text-4xl font-semibold tabular-nums">{score}<span className="text-2xl text-hero-foreground/70">/{totalMarks}</span></p>
         </div>
         {complete && <p className="text-5xl font-semibold tabular-nums">{view.percent}%</p>}
       </section>

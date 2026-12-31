@@ -39,7 +39,7 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/materi
           name="year"
           defaultValue={year ?? ""}
           aria-label={t.year}
-          className="h-11 rounded-md border bg-card px-3 text-sm"
+          className="h-11 rounded-lg border bg-card px-3 text-sm"
         >
           <option value="">{t.allYears}</option>
           {years.map((y) => (

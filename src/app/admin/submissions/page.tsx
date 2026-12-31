@@ -30,11 +30,11 @@ export default async function MarkingPage({ searchParams }: PageProps<"/admin/su
         ))}
         <form action="/admin/submissions" className="ml-auto">
           <input type="hidden" name="status" value={status} />
-          <select name="exam" defaultValue={examId ?? ""} className="h-9 rounded-md border bg-card px-2 text-sm" aria-label={tr("Filter by exam")}>
+          <select name="exam" defaultValue={examId ?? ""} className="h-10 rounded-lg border bg-card px-2 text-sm" aria-label={tr("Filter by exam")}>
             <option value="">{tr("All papers")}</option>
             {exams.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
           </select>
-          <button type="submit" className="ml-1 h-9 rounded-md border bg-card px-3 text-sm">{tr("Filter")}</button>
+          <button type="submit" className="ml-1 h-10 rounded-lg border bg-card px-3 text-sm">{tr("Filter")}</button>
         </form>
       </div>
       {rows.length === 0 ? (

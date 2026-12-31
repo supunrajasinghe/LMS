@@ -40,16 +40,16 @@ export default async function StudentHome() {
       <StudentAnnouncements posts={posts} heading={t.home.announcements} />
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <section className="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground sm:p-6">
+        <section className="relative overflow-hidden rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6">
           <div
             aria-hidden
             className="absolute -right-10 -top-16 size-48 rounded-full bg-white/10"
           />
-          <p className="text-sm text-primary-foreground/75">{t.home.studentCode}</p>
+          <p className="text-sm text-hero-foreground/75">{t.home.studentCode}</p>
           <p className="mt-1 font-mono text-3xl font-semibold tracking-wider">
             {user.studentCode ?? "—"}
           </p>
-          <p className="mt-3 text-sm text-primary-foreground/80">
+          <p className="mt-3 text-sm text-hero-foreground/80">
             {t.home.studentCodeHint}
           </p>
         </section>

@@ -10,4 +10,4 @@ export type Theme = "light" | "dark";
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
 
 /** Browser bar colours: the light header blue, the dark page navy. */
-export const THEME_COLORS = { light: "#2b3f9e", dark: "#111827" } as const;
+export const THEME_COLORS = { light: "#0a4c68", dark: "#0a151a" } as const;
