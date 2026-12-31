@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { formatMobile, isPlaceholderEmail } from "@/lib/auth/fields";
 import type { StudentRow } from "@/lib/students/queries";
+import { dateLabel } from "@/lib/i18n/admin";
+import { getTr } from "@/lib/i18n/server";
 
-const dateFmt = new Intl.DateTimeFormat("en-LK", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Colombo" });
-
-export function StudentsTable({ students, empty = "No students yet." }: { students: StudentRow[]; empty?: string }) {
+export async function StudentsTable({ students, empty }: { students: StudentRow[]; empty?: string }) {
+  const tr = await getTr();
   if (students.length === 0) {
-    return <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{empty}</p>;
+    return <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{empty ?? tr("No students yet.")}</p>;
   }
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
@@ -28,13 +29,13 @@ export function StudentsTable({ students, empty = "No students yet." }: { studen
       <table className="hidden w-full text-sm md:table">
         <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
-            <th className="px-4 py-3 font-medium">Student</th>
-            <th className="px-4 py-3 font-medium">Code</th>
-            <th className="px-4 py-3 font-medium">Mobile</th>
-            <th className="px-4 py-3 font-medium">School</th>
-            <th className="px-4 py-3 font-medium">District</th>
-            <th className="px-4 py-3 font-medium">A/L</th>
-            <th className="px-4 py-3 font-medium">Joined</th>
+            <th className="px-4 py-3 font-medium">{tr("Student")}</th>
+            <th className="px-4 py-3 font-medium">{tr("Code")}</th>
+            <th className="px-4 py-3 font-medium">{tr("Mobile")}</th>
+            <th className="px-4 py-3 font-medium">{tr("School")}</th>
+            <th className="px-4 py-3 font-medium">{tr("District")}</th>
+            <th className="px-4 py-3 font-medium">{tr("A/L")}</th>
+            <th className="px-4 py-3 font-medium">{tr("Joined")}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -49,7 +50,7 @@ export function StudentsTable({ students, empty = "No students yet." }: { studen
               <td className="px-4 py-3">{s.school ?? "—"}</td>
               <td className="px-4 py-3">{s.district ?? "—"}</td>
               <td className="px-4 py-3">{s.examYear ?? "—"}</td>
-              <td className="px-4 py-3 text-muted-foreground">{dateFmt.format(s.createdAt)}</td>
+              <td className="px-4 py-3 text-muted-foreground">{dateLabel(s.createdAt, tr.lang)}</td>
             </tr>
           ))}
         </tbody>

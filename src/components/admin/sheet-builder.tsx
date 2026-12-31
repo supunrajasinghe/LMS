@@ -9,21 +9,25 @@ import { Input } from "@/components/ui/input";
 import { MAX_OPTIONS, MIN_OPTIONS } from "@/lib/exams/constants";
 import { MAX_SECTIONS, MAX_SHEET_QUESTIONS, WRITING_SPACES, missingKey, optionLabel, sheetTotal, type SheetKind, type SheetQuestion, type SheetSection, type WritingSpace } from "@/lib/exams/sheet";
 import { cn } from "@/lib/utils";
+import type { AdminText } from "@/lib/i18n/admin";
+import { useTr } from "@/lib/i18n/admin-client";
+import { useMessage } from "@/lib/i18n/client";
 
 /** Marks stay text while the teacher types ("1." on the way to "1.5"). */
 type Row = Omit<SheetQuestion, "marks"> & { marks: string; space: WritingSpace };
 /** `from`: the section's first question number, as typed. */
 type SectionRow = { uid: number; title: string; from: string };
 
-const SPACE_LABELS: Record<WritingSpace, string> = { SHORT: "Short", MEDIUM: "Medium", LONG: "Long" };
+const SPACE_LABELS: Record<WritingSpace, AdminText> = { SHORT: "Short", MEDIUM: "Medium", LONG: "Long" };
 
 const OPTION_COUNTS = Array.from({ length: MAX_OPTIONS - MIN_OPTIONS + 1 }, (_, i) => MIN_OPTIONS + i);
 
 function SpacePicker({ label, value, onChange, className }: { label: string; value: WritingSpace | null; onChange: (space: WritingSpace) => void; className?: string }) {
+  const tr = useTr();
   return (
     <div className={cn("flex rounded-lg bg-muted p-0.5", className)} role="group" aria-label={label}>
       {WRITING_SPACES.map((s) => (
-        <button key={s} type="button" aria-pressed={value === s} onClick={() => onChange(s)} className={cn(pill(value === s), "flex-1")}>{SPACE_LABELS[s]}</button>
+        <button key={s} type="button" aria-pressed={value === s} onClick={() => onChange(s)} className={cn(pill(value === s), "flex-1")}>{tr(SPACE_LABELS[s])}</button>
       ))}
     </div>
   );
@@ -35,6 +39,8 @@ function SpacePicker({ label, value, onChange, className }: { label: string; val
  * spaces can change (D-41, D-43).
  */
 export function SheetBuilder({ initial, initialSections, locked, error, sectionsError }: { initial: SheetQuestion[]; initialSections: SheetSection[]; locked: boolean; error?: string; sectionsError?: string }) {
+  const tr = useTr();
+  const tm = useMessage();
   const [options, setOptions] = useState(() => initial.find((q) => q.kind !== "WRITTEN")?.optionCount ?? 5);
   // What new questions get; null when the paper mixes kinds.
   const [kind, setKind] = useState<SheetKind | null>(() => (initial.every((q) => q.kind === (initial[0]?.kind ?? "SINGLE")) ? (initial[0]?.kind ?? "SINGLE") : null));
@@ -75,8 +81,8 @@ export function SheetBuilder({ initial, initialSections, locked, error, sections
   const updateSection = (uid: number, patch: Partial<SectionRow>) => setSections((xs) => xs.map((x) => (x.uid === uid ? { ...x, ...patch } : x)));
   const addSection = () =>
     setSections((xs) => {
-      const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => !xs.some((x) => x.title.trim() === `Section ${l}`)) ?? "";
-      return [...xs, { uid: Math.max(-1, ...xs.map((x) => x.uid)) + 1, title: `Section ${letter}`, from: xs.length ? "" : "1" }];
+      const letter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => !xs.some((x) => x.title.trim() === tr("Section {letter}", { letter: l }))) ?? "";
+      return [...xs, { uid: Math.max(-1, ...xs.map((x) => x.uid)) + 1, title: tr("Section {letter}", { letter }), from: xs.length ? "" : "1" }];
     });
   const headingAt = new Map(sections.map((x) => [Number(x.from) - 1, x.title.trim()]));
 
@@ -93,28 +99,28 @@ export function SheetBuilder({ initial, initialSections, locked, error, sections
       <input type="hidden" name="sections" value={JSON.stringify(sections.map(({ title, from }) => ({ title, from })))} />
       <div className="space-y-4 rounded-2xl border bg-card p-5">
         <div>
-          <h2 className="font-semibold">Answer sheet</h2>
+          <h2 className="font-semibold">{tr("Answer sheet")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {locked ? "Students already opened this paper, so its questions can't change. You can still change the answer key, the sections and the writing spaces. Saving marks their papers again." : "Set every question at once here, then change single questions below."}
+            {locked ? tr("Students already opened this paper, so its questions can't change. You can still change the answer key, the sections and the writing spaces. Saving marks their papers again.") : tr("Set every question at once here, then change single questions below.")}
           </p>
         </div>
         <fieldset disabled={locked} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="text-sm font-medium">How students answer</span>
-          <KindPicker label="Kind for every question" value={kind} onChange={changeAllKinds} />
-          {kind === null && <span className="text-xs text-muted-foreground">Mixed</span>}
+          <span className="text-sm font-medium">{tr("How students answer")}</span>
+          <KindPicker label={tr("Kind for every question")} value={kind} onChange={changeAllKinds} />
+          {kind === null && <span className="text-xs text-muted-foreground">{tr("Mixed")}</span>}
         </fieldset>
         <fieldset disabled={locked} className="grid gap-4 sm:grid-cols-3">
-          <Field id="sheetCount" label="Number of questions">
+          <Field id="sheetCount" label={tr("Number of questions")}>
             <Input id="sheetCount" inputMode="numeric" value={count} onChange={(e) => changeCount(e.target.value)} className="h-11 bg-card" />
           </Field>
           {kind === "WRITTEN" ? (
             <div className="space-y-1.5">
-              <p className="text-sm font-medium leading-none">Writing space for each</p>
-              <SpacePicker label="Writing space for each" value={space} onChange={(to) => { setSpace(to); setRows((rs) => rs.map((r) => ({ ...r, space: to }))); }} className="h-11 rounded-xl p-1" />
+              <p className="text-sm font-medium leading-none">{tr("Writing space for each")}</p>
+              <SpacePicker label={tr("Writing space for each")} value={space} onChange={(to) => { setSpace(to); setRows((rs) => rs.map((r) => ({ ...r, space: to }))); }} className="h-11 rounded-xl p-1" />
             </div>
           ) : (
             <div className="space-y-1.5">
-              <p className="text-sm font-medium leading-none" id="sheetOptionsLabel">Options for each</p>
+              <p className="text-sm font-medium leading-none" id="sheetOptionsLabel">{tr("Options for each")}</p>
               <div className="flex h-11 items-center gap-1 rounded-xl bg-muted p-1" role="group" aria-labelledby="sheetOptionsLabel">
                 {OPTION_COUNTS.map((c) => (
                   <button key={c} type="button" aria-pressed={options === c} onClick={() => { setOptions(c); setRows((rs) => rs.map((r) => (r.kind === "WRITTEN" ? r : resize(r, c)))); }} className={cn(pill(options === c), "h-full flex-1 text-sm")}>
@@ -124,63 +130,63 @@ export function SheetBuilder({ initial, initialSections, locked, error, sections
               </div>
             </div>
           )}
-          <Field id="sheetMarks" label="Marks for each">
+          <Field id="sheetMarks" label={tr("Marks for each")}>
             <Input id="sheetMarks" inputMode="decimal" value={marks} onChange={(e) => { setMarks(e.target.value); setRows((rs) => rs.map((r) => ({ ...r, marks: e.target.value }))); }} className="h-11 bg-card" />
           </Field>
         </fieldset>
         <p className="text-sm">
-          <span className="font-semibold tabular-nums">{n}</span> question{n === 1 ? "" : "s"} · <span className="font-semibold tabular-nums">{sheetTotal(payload) || 0}</span> marks
-          {shown.some((r) => r.kind !== "WRITTEN") && (missing.length === 0 ? <span className="text-success"> · answer key complete</span> : <span className="text-muted-foreground"> · {missing.length} without a right answer yet</span>)}
+          <span className="font-semibold tabular-nums">{n}</span> {tr(n === 1 ? "question" : "questions")} · <span className="font-semibold tabular-nums">{sheetTotal(payload) || 0}</span> {tr("marks")}
+          {shown.some((r) => r.kind !== "WRITTEN") && (missing.length === 0 ? <span className="text-success"> · {tr("answer key complete")}</span> : <span className="text-muted-foreground"> · {tr("{n} without a right answer yet", { n: missing.length })}</span>)}
         </p>
       </div>
 
       <div className="space-y-3 rounded-2xl border bg-card p-5">
         <div>
-          <h2 className="font-semibold">Sections (optional)</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Headings on the answer sheet, the same as on your question paper. Each section runs until the next one starts.</p>
+          <h2 className="font-semibold">{tr("Sections (optional)")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{tr("Headings on the answer sheet, the same as on your question paper. Each section runs until the next one starts.")}</p>
         </div>
         {sections.map((x, i) => (
           <div key={x.uid} className="flex items-center gap-2">
-            <Input value={x.title} maxLength={100} onChange={(e) => updateSection(x.uid, { title: e.target.value })} placeholder="Section name" className="h-10 min-w-0 flex-1 bg-card" aria-label={`Section ${i + 1} name`} />
+            <Input value={x.title} maxLength={100} onChange={(e) => updateSection(x.uid, { title: e.target.value })} placeholder={tr("Section name")} className="h-10 min-w-0 flex-1 bg-card" aria-label={tr("Section {n} name", { n: i + 1 })} />
             <label className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-              <span><span className="hidden sm:inline">starts at question</span><span className="sm:hidden">from Q</span></span>
-              <Input inputMode="numeric" value={x.from} onChange={(e) => updateSection(x.uid, { from: e.target.value })} className="h-10 w-14 bg-card px-1 text-center" aria-label={`Section ${i + 1} first question`} />
+              <span><span className="hidden sm:inline">{tr("starts at question")}</span><span className="sm:hidden">{tr("from Q")}</span></span>
+              <Input inputMode="numeric" value={x.from} onChange={(e) => updateSection(x.uid, { from: e.target.value })} className="h-10 w-14 bg-card px-1 text-center" aria-label={tr("Section {n} first question", { n: i + 1 })} />
             </label>
-            <Button type="button" variant="ghost" size="icon-sm" onClick={() => setSections((xs) => xs.filter((y) => y.uid !== x.uid))} aria-label={`Remove section ${i + 1}`}><X /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" onClick={() => setSections((xs) => xs.filter((y) => y.uid !== x.uid))} aria-label={tr("Remove section {n}", { n: i + 1 })}><X /></Button>
           </div>
         ))}
-        {sectionsError && <p className="text-sm text-destructive">{sectionsError}</p>}
-        {sections.length < MAX_SECTIONS && <Button type="button" variant="outline" size="sm" onClick={addSection}><Plus /> Add section</Button>}
+        {sectionsError && <p className="text-sm text-destructive">{tm(sectionsError)}</p>}
+        {sections.length < MAX_SECTIONS && <Button type="button" variant="outline" size="sm" onClick={addSection}><Plus /> {tr("Add section")}</Button>}
       </div>
 
-      {error && <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
-      <p className="text-sm text-muted-foreground">{shown.some((r) => r.kind !== "WRITTEN") ? "Tap the numbers to set the right answers. You can also do this after the exam: marks appear once the key is complete." : "You mark the written answers in Marking."}<span className="sm:hidden"> The box on the right is the question’s marks.</span></p>
+      {error && <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive">{tm(error)}</p>}
+      <p className="text-sm text-muted-foreground">{shown.some((r) => r.kind !== "WRITTEN") ? tr("Tap the numbers to set the right answers. You can also do this after the exam: marks appear once the key is complete.") : tr("You mark the written answers in Marking.")}<span className="sm:hidden"> {tr("The box on the right is the question’s marks.")}</span></p>
 
       <ol className="divide-y overflow-hidden rounded-2xl border bg-card">
         {shown.map((r, i) => (
-          <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 sm:gap-x-4" aria-label={`Question ${i + 1}`}>
+          <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 sm:gap-x-4" aria-label={tr("Question {n}", { n: i + 1 })}>
             {headingAt.get(i) && <p className="-mx-4 -mt-3 w-[calc(100%+2rem)] border-b bg-secondary px-4 py-2 text-sm font-semibold">{headingAt.get(i)}</p>}
             <span className="w-6 font-semibold tabular-nums text-primary">{i + 1}</span>
-            <KindPicker label={`Question ${i + 1} kind`} value={r.kind} disabled={locked} onChange={(kind) => changeKind(i, kind)} />
+            <KindPicker label={tr("Question {n} kind", { n: i + 1 })} value={r.kind} disabled={locked} onChange={(kind) => changeKind(i, kind)} />
             <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground sm:order-last">
-              <Input inputMode="decimal" disabled={locked} value={r.marks} onChange={(e) => update(i, { marks: e.target.value })} className="h-8 w-12 bg-card px-1 text-center sm:w-14" aria-label={`Question ${i + 1} marks`} /> <span className="hidden sm:inline">marks</span>
+              <Input inputMode="decimal" disabled={locked} value={r.marks} onChange={(e) => update(i, { marks: e.target.value })} className="h-8 w-12 bg-card px-1 text-center sm:w-14" aria-label={tr("Question {n} marks", { n: i + 1 })} /> <span className="hidden sm:inline">{tr("marks")}</span>
             </label>
             {r.kind === "WRITTEN" ? (
               <>
-                <SpacePicker label={`Question ${i + 1} writing space`} value={r.space} onChange={(to) => update(i, { space: to })} />
-                <Input value={r.modelAnswer} onChange={(e) => update(i, { modelAnswer: e.target.value })} maxLength={1000} placeholder="Model answer" className="h-9 w-full bg-card sm:w-auto sm:flex-1" aria-label={`Question ${i + 1} model answer`} />
+                <SpacePicker label={tr("Question {n} writing space", { n: i + 1 })} value={r.space} onChange={(to) => update(i, { space: to })} />
+                <Input value={r.modelAnswer} onChange={(e) => update(i, { modelAnswer: e.target.value })} maxLength={1000} placeholder={tr("Model answer")} className="h-9 w-full bg-card sm:w-auto sm:flex-1" aria-label={tr("Question {n} model answer", { n: i + 1 })} />
               </>
             ) : (
               <div className="flex w-full items-center gap-1.5 sm:w-auto">
                 {Array.from({ length: r.optionCount }, (_, o) => (
-                  <button key={o} type="button" aria-pressed={r.correct.includes(o)} aria-label={`Question ${i + 1}: ${optionLabel(o)} is right`} onClick={() => toggleKey(i, o)} className={cn("grid size-9 place-items-center border text-sm font-semibold transition", r.kind === "MULTI" ? "rounded-lg" : "rounded-full", r.correct.includes(o) ? "border-success bg-success text-success-foreground" : "hover:border-success/60")}>
+                  <button key={o} type="button" aria-pressed={r.correct.includes(o)} aria-label={tr("Question {n}: {option} is right", { n: i + 1, option: optionLabel(o) })} onClick={() => toggleKey(i, o)} className={cn("grid size-9 place-items-center border text-sm font-semibold transition", r.kind === "MULTI" ? "rounded-lg" : "rounded-full", r.correct.includes(o) ? "border-success bg-success text-success-foreground" : "hover:border-success/60")}>
                     {optionLabel(o)}
                   </button>
                 ))}
                 {!locked && (
                   <span className="ml-1 flex">
-                    <Button type="button" variant="ghost" size="icon-sm" disabled={r.optionCount <= MIN_OPTIONS} onClick={() => update(i, resize(r, r.optionCount - 1))} aria-label={`Question ${i + 1}: one option less`}><Minus /></Button>
-                    <Button type="button" variant="ghost" size="icon-sm" disabled={r.optionCount >= MAX_OPTIONS} onClick={() => update(i, resize(r, r.optionCount + 1))} aria-label={`Question ${i + 1}: one option more`}><Plus /></Button>
+                    <Button type="button" variant="ghost" size="icon-sm" disabled={r.optionCount <= MIN_OPTIONS} onClick={() => update(i, resize(r, r.optionCount - 1))} aria-label={tr("Question {n}: one option less", { n: i + 1 })}><Minus /></Button>
+                    <Button type="button" variant="ghost" size="icon-sm" disabled={r.optionCount >= MAX_OPTIONS} onClick={() => update(i, resize(r, r.optionCount + 1))} aria-label={tr("Question {n}: one option more", { n: i + 1 })}><Plus /></Button>
                   </span>
                 )}
               </div>

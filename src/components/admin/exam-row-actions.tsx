@@ -7,26 +7,30 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { deleteExamAction, setExamPublishedAction } from "@/lib/exams/admin-actions";
+import { useTr } from "@/lib/i18n/admin-client";
+import { useMessage } from "@/lib/i18n/client";
 
 export function ExamRowActions({ id, title, isPublished }: { id: string; title: string; isPublished: boolean }) {
+  const tr = useTr();
+  const tm = useMessage();
   const [pending, start] = useTransition();
   return (
     <div className="flex items-center gap-1">
-      <Switch checked={isPublished} disabled={pending} aria-label={isPublished ? "Unpublish" : "Publish"} onCheckedChange={(v) => start(() => setExamPublishedAction(id, v))} />
-      <Button variant="ghost" size="icon-sm" asChild aria-label={`Edit ${title}`}>
+      <Switch checked={isPublished} disabled={pending} aria-label={isPublished ? tr("Unpublish") : tr("Publish")} onCheckedChange={(v) => start(() => setExamPublishedAction(id, v))} />
+      <Button variant="ghost" size="icon-sm" asChild aria-label={tr("Edit {title}", { title })}>
         <Link href={`/admin/exams/${id}`}><Pencil /></Link>
       </Button>
       <Button
         variant="ghost"
         size="icon-sm"
         disabled={pending}
-        aria-label={`Delete ${title}`}
+        aria-label={tr("Delete {title}", { title })}
         onClick={() => {
-          if (!confirm(`Delete "${title}"?`)) return;
+          if (!confirm(tr('Delete "{title}"?', { title }))) return;
           start(async () => {
             const res = await deleteExamAction(id);
-            if (res.error) toast.error(res.error);
-            else toast.success("Deleted.");
+            if (res.error) toast.error(tm(res.error));
+            else toast.success(tr("Deleted."));
           });
         }}
       >

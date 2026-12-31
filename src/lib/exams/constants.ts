@@ -2,7 +2,7 @@
 export const EXAM_TYPES = ["MCQ", "ESSAY", "SHEET"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
 /** Teacher-area names; the student area uses the dictionaries. */
-export const EXAM_TYPE_LABELS: Record<ExamType, string> = { MCQ: "MCQ", ESSAY: "Essay", SHEET: "Answer sheet" };
+export const EXAM_TYPE_LABELS = { MCQ: "MCQ", ESSAY: "Essay", SHEET: "Answer sheet" } as const satisfies Record<ExamType, string>;
 export const SUBMISSION_STATUSES = ["IN_PROGRESS", "SUBMITTED", "GRADED"] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 

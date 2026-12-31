@@ -5,21 +5,25 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { deleteAnnouncementAction } from "@/lib/announcements/actions";
+import { useTr } from "@/lib/i18n/admin-client";
+import { useMessage } from "@/lib/i18n/client";
 
 export function DeleteAnnouncementButton({ id, title }: { id: string; title: string }) {
+  const tr = useTr();
+  const tm = useMessage();
   const [pending, start] = useTransition();
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      aria-label={`Delete “${title}”`}
+      aria-label={tr("Delete “{title}”", { title })}
       disabled={pending}
       onClick={() => {
-        if (!window.confirm(`Delete “${title}”? Students stop seeing it. SMS already sent can't be taken back.`)) return;
+        if (!window.confirm(tr("Delete “{title}”? Students stop seeing it. SMS already sent can't be taken back.", { title }))) return;
         start(async () => {
           const res = await deleteAnnouncementAction(id);
-          if (res.error) toast.error(res.error);
+          if (res.error) toast.error(tm(res.error));
         });
       }}
     >

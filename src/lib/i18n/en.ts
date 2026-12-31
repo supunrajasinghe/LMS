@@ -258,6 +258,7 @@ export const en = {
     preparing: "Preparing photo…",
     uploading: "Uploading…",
     failed: "Upload failed.",
+    done: "Uploaded",
     remove: "Remove file",
   },
   auth: {

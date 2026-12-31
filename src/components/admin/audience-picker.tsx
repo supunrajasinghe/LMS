@@ -10,13 +10,16 @@ import { monthLabel } from "@/lib/months";
 import { searchStudentsAction } from "@/lib/students/actions";
 import type { StudentHit } from "@/lib/students/queries";
 import { cn } from "@/lib/utils";
+import type { AdminText } from "@/lib/i18n/admin";
+import { useTr } from "@/lib/i18n/admin-client";
+import { useMessage } from "@/lib/i18n/client";
 
-const CHOICES: { value: Audience; label: string }[] = [
+const CHOICES: { value: Audience; label: AdminText }[] = [
   { value: "PAID", label: "Batches" },
   { value: "STUDENTS", label: "Chosen students" },
   { value: "PUBLIC", label: "All students (free)" },
 ];
-const HINTS: Record<Audience, string> = {
+const HINTS: Record<Audience, AdminText> = {
   PAID: "Students with an active card for the month, in any of the batches you tick.",
   STUDENTS: "Only the students you tick can see it. They don't need a card.",
   PUBLIC: "Every student with an account.",
@@ -39,6 +42,8 @@ type Props = {
 
 /** "Who can open this?" (plan 0001 D-48, D-49). Kept in state, so a refused save loses nothing. */
 export function AudiencePicker({ legend, saved, batches, months, defaultMonth, errors, free, onVisibility, studentsNote }: Props) {
+  const tr = useTr();
+  const tm = useMessage();
   const [visibility, setVisibility] = useState<Audience>(saved?.visibility ?? "PAID");
   const [batchIds, setBatchIds] = useState<string[]>(saved?.batchIds ?? []);
   const [students, setStudents] = useState<StudentHit[]>(saved?.students ?? []);
@@ -57,11 +62,11 @@ export function AudiencePicker({ legend, saved, batches, months, defaultMonth, e
       <div className={cn("grid gap-1 rounded-xl bg-muted p-1", choices.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {choices.map((c) => (
           <button key={c.value} type="button" aria-pressed={visibility === c.value} onClick={() => choose(c.value)} className={cn("rounded-lg px-3 py-2 text-sm font-medium transition", visibility === c.value ? "bg-card shadow-sm" : "text-muted-foreground")}>
-            {(c.value === "PUBLIC" && free?.label) || c.label}
+            {(c.value === "PUBLIC" && free?.label) || tr(c.label)}
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">{(visibility === "PUBLIC" && free?.hint) || HINTS[visibility]}</p>
+      <p className="text-xs text-muted-foreground">{(visibility === "PUBLIC" && free?.hint) || tr(HINTS[visibility])}</p>
       <input type="hidden" name="visibility" value={visibility} />
       <input type="hidden" name="batchIds" value={batchIds.join(",")} />
       <input type="hidden" name="studentIds" value={students.map((s) => s.id).join(",")} />
@@ -69,9 +74,9 @@ export function AudiencePicker({ legend, saved, batches, months, defaultMonth, e
       {visibility === "PAID" && (
         <div className="grid items-start gap-4 sm:grid-cols-[1.6fr_1fr]">
           <div className="space-y-1.5">
-            <p className="text-sm font-medium leading-none">Batches{batchIds.length > 1 && <span className="font-normal text-muted-foreground"> · {batchIds.length} chosen</span>}</p>
+            <p className="text-sm font-medium leading-none">{tr("Batches")}{batchIds.length > 1 && <span className="font-normal text-muted-foreground"> · {tr("{n} chosen", { n: batchIds.length })}</span>}</p>
             {batches.length === 0 ? (
-              <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">Create a batch first, in Batches.</p>
+              <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">{tr("Create a batch first, in Batches.")}</p>
             ) : (
               <div className="max-h-64 divide-y overflow-auto rounded-xl border bg-card">
                 {batches.map((b) => (
@@ -79,11 +84,11 @@ export function AudiencePicker({ legend, saved, batches, months, defaultMonth, e
                 ))}
               </div>
             )}
-            {errors.batchIds && <p className="text-sm text-destructive">{errors.batchIds}</p>}
+            {errors.batchIds && <p className="text-sm text-destructive">{tm(errors.batchIds)}</p>}
           </div>
-          <Field id="month" label="Month" error={errors.month}>
+          <Field id="month" label={tr("Month")} error={errors.month}>
             <NativeSelect id="month" name="month" value={month} onChange={(e) => setMonth(e.target.value)}>
-              {[...new Set([...(saved?.month ? [saved.month] : []), ...months])].sort().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+              {[...new Set([...(saved?.month ? [saved.month] : []), ...months])].sort().map((m) => <option key={m} value={m}>{monthLabel(m, "long", tr.lang)}</option>)}
             </NativeSelect>
           </Field>
         </div>
@@ -94,6 +99,7 @@ export function AudiencePicker({ legend, saved, batches, months, defaultMonth, e
 }
 
 function StudentPicker({ students, onToggle, error, note }: { students: StudentHit[]; onToggle: (s: StudentHit) => void; error?: string; note?: string }) {
+  const tr = useTr();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ q: string; hits: StudentHit[] } | null>(null);
   const term = q.trim();
@@ -113,17 +119,17 @@ function StudentPicker({ students, onToggle, error, note }: { students: StudentH
 
   return (
     <div className="space-y-3">
-      <Field id="student-search" label="Find students" error={error}>
+      <Field id="student-search" label={tr("Find students")} error={error}>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           {/* Enter would save the whole form. */}
-          <Input id="student-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} placeholder="Name, mobile, email or STU- code" className="h-11 bg-card pl-9" autoComplete="off" aria-invalid={Boolean(error)} />
+          <Input id="student-search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} placeholder={tr("Name, mobile, email or STU- code")} className="h-11 bg-card pl-9" autoComplete="off" aria-invalid={Boolean(error)} />
           {searching && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
         </div>
       </Field>
       {term.length >= 2 && found && (
         <div className="max-h-72 divide-y overflow-auto rounded-xl border bg-card">
-          {found.hits.length === 0 && !searching && <p className="px-3 py-2.5 text-sm text-muted-foreground">No students found.</p>}
+          {found.hits.length === 0 && !searching && <p className="px-3 py-2.5 text-sm text-muted-foreground">{tr("No students found.")}</p>}
           {found.hits.map((h) => (
             <Tick key={h.id} on={students.some((s) => s.id === h.id)} onToggle={() => onToggle(h)}>
               {h.name}
@@ -133,13 +139,13 @@ function StudentPicker({ students, onToggle, error, note }: { students: StudentH
         </div>
       )}
       <div>
-        <p className="text-sm font-medium">{students.length === 0 ? "No students chosen yet" : `${students.length} student${students.length === 1 ? "" : "s"} chosen`}</p>
+        <p className="text-sm font-medium">{students.length === 0 ? tr("No students chosen yet") : tr(students.length === 1 ? "{n} student chosen" : "{n} students chosen", { n: students.length })}</p>
         {students.length > 0 && (
           <ul className="mt-2 flex max-h-56 flex-wrap gap-2 overflow-auto">
             {students.map((s) => (
               <li key={s.id} className="flex items-center gap-1 rounded-full border bg-secondary/60 py-1 pl-3 pr-1 text-sm">
                 {s.name} <span className="font-mono text-xs text-muted-foreground">{s.studentCode}</span>
-                <button type="button" onClick={() => onToggle(s)} aria-label={`Remove ${s.name}`} className="grid size-6 place-items-center rounded-full hover:bg-muted"><X className="size-3.5" /></button>
+                <button type="button" onClick={() => onToggle(s)} aria-label={tr("Remove {name}", { name: s.name })} className="grid size-6 place-items-center rounded-full hover:bg-muted"><X className="size-3.5" /></button>
               </li>
             ))}
           </ul>

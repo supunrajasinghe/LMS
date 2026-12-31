@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DICTS, toLang, translateMessage } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
 import { si } from "@/lib/i18n/si";
+import { adminText, dateLabel, presetInEnglish, type AdminText } from "@/lib/i18n/admin";
+import { adminMessagesSi } from "@/lib/i18n/admin-messages-si";
+import { adminSi } from "@/lib/i18n/admin-si";
 import { siteEn } from "@/lib/i18n/site-en";
 import { siteSi } from "@/lib/i18n/site-si";
 import { payhereStatusText } from "@/lib/payhere/status";
@@ -97,5 +100,43 @@ describe("Sinhala months", () => {
   it("gives the Colombo day and month", () => {
     // 2026-12-07 20:00 UTC is already 8 Dec in Colombo (UTC+5:30).
     expect(dayMonth(new Date("2026-12-07T20:00:00Z"), "si")).toBe("දෙසැ 8");
+  });
+});
+
+describe("teacher area (D-53)", () => {
+  const tr = adminText("si");
+  const say = (m: string) => translateMessage({ ...DICTS.si, messages: adminMessagesSi }, m);
+  const parts = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+
+  it("fills in the same parts in both languages", () => {
+    for (const [text, sinhala] of Object.entries(adminSi)) expect(parts(sinhala), text).toEqual(parts(text));
+    expect(tr("Edit {title}", { title: "Unit 1" })).toBe("Unit 1 සංස්කරණය කරන්න");
+    expect(adminText("en")("Edit {title}", { title: "{x}" })).toBe("Edit {x}");
+  });
+
+  it("dates a day with its year", () => {
+    const day = new Date("2026-12-07T20:00:00Z");
+    expect(dateLabel(day, "en")).toMatch(/Dec.*2026/);
+    expect(dateLabel(day, "si")).toBe("2026 දෙසැ 8");
+    expect(dateLabel(new Date("2026-12-31T20:00:00Z"), "si")).toBe("2027 ජන 1");
+  });
+
+  it("saves a ready-made reason in English and typed text as typed", () => {
+    const presets: AdminText[] = ["Slip is not readable"];
+    expect(presetInEnglish(tr, presets, tr("Slip is not readable"))).toBe("Slip is not readable");
+    expect(presetInEnglish(tr, presets, "වෙනත් හේතුවක්")).toBe("වෙනත් හේතුවක්");
+    expect(translateMessage(DICTS.si, "Slip is not readable")).toBe(tr("Slip is not readable"));
+  });
+
+  it("translates the messages of every teacher form", () => {
+    const messages = [
+      'Batch "2027 Theory" created.', "Marked 3 months as paid in cash. The cards are active.", "This student's card for December 2026 is already active.",
+      '"Unit 1" added to free materials.', "Question 3 needs at least two options", "Question 2: marks must be between 0 and 1.5.",
+      "2 student(s) already sat this exam, so its questions and answers can't change. You can still edit the title, instructions and publishing.",
+      "Posted to 1 student.", "Posted to 12 students. Sending 11 SMS…", "Keep the point under 90 characters", "Enter the teacher's name", "Too big: expected number to be <=1000000",
+    ];
+    for (const m of messages) expect(say(m), m).toMatch(/[\u0D80-\u0DFF]/);
+    expect(say("Question 3 needs at least two options")).toBe("ප්‍රශ්නය 3: අවම වශයෙන් වරණ දෙකක් අවශ්‍යයි");
+    expect(say("Enter the bank")).toBe("බැංකුව ඇතුළත් කරන්න");
   });
 });

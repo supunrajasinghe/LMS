@@ -5,11 +5,11 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_STATUSES = ["PENDING", "COMPLETED", "REJECTED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const METHOD_LABELS: Record<PaymentMethod, string> = {
+export const METHOD_LABELS = {
   BANK_SLIP: "Bank slip",
   CASH: "Cash",
   PAYHERE: "Online (PayHere)",
-};
+} as const satisfies Record<PaymentMethod, string>;
 
 const paymentSchema = new Schema(
   {

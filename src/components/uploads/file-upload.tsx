@@ -85,7 +85,7 @@ export function FileUpload({ intent, visibility, accept, compress, capture, labe
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{state.result.fileName}</p>
-            <p className="text-xs text-muted-foreground">Uploaded · {formatSize(state.result.size)}</p>
+            <p className="text-xs text-muted-foreground">{t.upload.done} · {formatSize(state.result.size)}</p>
           </div>
           <button type="button" onClick={clear} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={t.upload.remove}>
             <X className="size-4" />

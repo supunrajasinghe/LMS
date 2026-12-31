@@ -29,13 +29,7 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 }
 
-function useLabel() {
-  const t = useT();
-  return (item: NavItem) => (item.key ? t.nav[item.key] : item.label);
-}
-
-function SideNav({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
-  const label = useLabel();
+function SideNav({ items, label, pathname, onNavigate }: { items: NavItem[]; label: (item: NavItem) => string; pathname: string; onNavigate?: () => void }) {
   return (
     <nav className="space-y-1">
       {items.map((item) => {
@@ -93,11 +87,14 @@ export function AppShell({
   siteName,
   area,
   user,
+  admin,
   children,
 }: {
   siteName: string;
   area: "student" | "admin";
   user: ShellUser;
+  /** The teacher area's own words, in the chosen language: its text stays out of the student bundle (D-53). */
+  admin?: { nav: Record<string, string>; teacher: string; openMenu: string; menu: string };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -105,17 +102,17 @@ export function AppShell({
   const home = area === "admin" ? "/admin" : "/dashboard";
   const [open, setOpen] = useState(false);
   const t = useT();
-  const label = useLabel();
+  const label = (item: NavItem) => admin?.nav[item.href] ?? (item.key ? t.nav[item.key] : item.label);
 
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-card px-4 py-5 lg:flex">
         <Logo name={siteName} href={home} className="px-2" />
         {area === "admin" && (
-          <span className="mx-2 mt-3 w-fit rounded-md bg-highlight/20 px-2 py-0.5 text-xs font-medium text-highlight-foreground">Teacher</span>
+          <span className="mx-2 mt-3 w-fit rounded-md bg-highlight/20 px-2 py-0.5 text-xs font-medium text-highlight-foreground">{admin?.teacher}</span>
         )}
         <div className="mt-6 flex-1">
-          <SideNav items={items} pathname={pathname} />
+          <SideNav items={items} label={label} pathname={pathname} />
         </div>
         <Button variant="ghost" className="justify-start text-muted-foreground" onClick={() => void signOut("/")}>
           <LogOut /> {t.nav.logout}
@@ -128,15 +125,15 @@ export function AppShell({
             {area === "admin" && (
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+                  <Button variant="ghost" size="icon" className="lg:hidden" aria-label={admin?.openMenu}>
                     <Menu />
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-72 px-4 py-5">
-                  <SheetTitle className="sr-only">Menu</SheetTitle>
+                  <SheetTitle className="sr-only">{admin?.menu}</SheetTitle>
                   <Logo name={siteName} href={home} className="px-2" />
                   <div className="mt-6">
-                    <SideNav items={items} pathname={pathname} onNavigate={() => setOpen(false)} />
+                    <SideNav items={items} label={label} pathname={pathname} onNavigate={() => setOpen(false)} />
                   </div>
                 </SheetContent>
               </Sheet>
@@ -146,7 +143,7 @@ export function AppShell({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {area === "student" && <LanguageSwitch />}
+            <LanguageSwitch />
             <ThemeToggle />
             <UserMenu user={user} />
           </div>

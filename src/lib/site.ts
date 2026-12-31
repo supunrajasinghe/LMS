@@ -51,12 +51,12 @@ export type SiteSettings = {
 export const MAX_SCHEDULE_ROWS = 8;
 export const MAX_HIGHLIGHTS = 6;
 
-export const NOTICE_LABELS: Record<NoticeKind, { label: string; hint: string }> = {
+export const NOTICE_LABELS = {
   slipApproved: { label: "Bank slip approved", hint: "“Your payment for … is approved. … is unlocked.”" },
   slipRejected: { label: "Bank slip rejected", hint: "Includes the reason you give." },
   cashRecorded: { label: "Cash payment recorded", hint: "A receipt when you mark a card paid in cash." },
   essayMarked: { label: "Essay marked", hint: "Tells the student their marks are ready." },
-};
+} as const satisfies Record<NoticeKind, { label: string; hint: string }>;
 
 /**
  * "PoliLab - Academy of Political Science" → short "PoliLab", rest

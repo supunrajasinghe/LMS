@@ -1,3 +1,4 @@
+import type { AdminText } from "@/lib/i18n/admin";
 import {
   BookOpen,
   ClipboardCheck,
@@ -12,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/** `key` names the label in the student dictionary (D-35); admin labels stay English. */
+/** `key` names the label in the student dictionary (D-35); admin labels go through `tr` (D-53). */
 export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; key?: "home" | "classes" | "exams" | "payments" };
 
 export const STUDENT_NAV: NavItem[] = [
@@ -22,7 +23,7 @@ export const STUDENT_NAV: NavItem[] = [
   { href: "/dashboard/payments", label: "Payments", icon: Wallet, key: "payments" },
 ];
 
-export const ADMIN_NAV: NavItem[] = [
+export const ADMIN_NAV: (NavItem & { label: AdminText })[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/batches", label: "Batches", icon: Layers },
   { href: "/admin/materials", label: "Materials", icon: FileStack },

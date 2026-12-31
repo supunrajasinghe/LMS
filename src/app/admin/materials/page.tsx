@@ -10,10 +10,12 @@ import { AUDIENCES, audienceLabel, type Audience } from "@/lib/audience";
 import { listAdminMaterials } from "@/lib/materials/admin";
 import { cn } from "@/lib/utils";
 import { MATERIAL_TYPE_LABELS } from "@/models/Material";
+import type { AdminText } from "@/lib/i18n/admin";
+import { getTr } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Materials" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getTr())("Materials") });
 
-const TABS: { label: string; value?: Audience }[] = [
+const TABS: { label: AdminText; value?: Audience }[] = [
   { label: "All" },
   { label: "Batches", value: "PAID" },
   { label: "Chosen students", value: "STUDENTS" },
@@ -21,15 +23,16 @@ const TABS: { label: string; value?: Audience }[] = [
 ];
 
 export default async function AdminMaterialsPage({ searchParams }: PageProps<"/admin/materials">) {
+  const tr = await getTr();
   await requireRole("ADMIN", "/admin/materials");
   const sp = await searchParams;
   const visibility = AUDIENCES.find((a) => a === sp.visibility);
   const rows = await listAdminMaterials({ visibility });
   return (
     <>
-      <PageHeader title="Materials" description="Tutes, papers and lessons — for batches, chosen students, or everyone.">
+      <PageHeader title={tr("Materials")} description={tr("Tutes, papers and lessons — for batches, chosen students, or everyone.")}>
         <Button asChild>
-          <Link href="/admin/materials/new"><Plus /> Add material</Link>
+          <Link href="/admin/materials/new"><Plus /> {tr("Add material")}</Link>
         </Button>
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -42,12 +45,12 @@ export default async function AdminMaterialsPage({ searchParams }: PageProps<"/a
               visibility === t.value ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground",
             )}
           >
-            {t.label}
+            {tr(t.label)}
           </Link>
         ))}
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">Nothing here yet.</p>
+        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{tr("Nothing here yet.")}</p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
           {rows.map((m) => (
@@ -55,14 +58,14 @@ export default async function AdminMaterialsPage({ searchParams }: PageProps<"/a
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{m.title}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <Badge variant="secondary">{MATERIAL_TYPE_LABELS[m.type]}</Badge>
+                  <Badge variant="secondary">{tr(MATERIAL_TYPE_LABELS[m.type])}</Badge>
                   {m.visibility === "PUBLIC" ? (
-                    <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge>
+                    <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">{tr("Free")}</Badge>
                   ) : (
-                    <span>{audienceLabel(m)}</span>
+                    <span>{audienceLabel(m, tr)}</span>
                   )}
                   {m.year && <span>· {m.year}</span>}
-                  {!m.isPublished && <span>· hidden</span>}
+                  {!m.isPublished && <span>· {tr("hidden")}</span>}
                 </div>
               </div>
               <MaterialRowActions

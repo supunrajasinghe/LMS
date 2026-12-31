@@ -11,23 +11,25 @@ import { listAdminExams } from "@/lib/exams/admin-queries";
 import { EXAM_TYPE_LABELS } from "@/lib/exams/constants";
 import { dateTimeLabel } from "@/lib/months";
 import { cn } from "@/lib/utils";
+import { getTr } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Exams" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getTr())("Exams") });
 
 export default async function AdminExamsPage() {
+  const tr = await getTr();
   await requireRole("ADMIN", "/admin/exams");
   const exams = await listAdminExams();
   return (
     <>
-      <PageHeader title="Exams" description="Choice questions are marked automatically; written answers come to Marking.">
+      <PageHeader title={tr("Exams")} description={tr("Choice questions are marked automatically; written answers come to Marking.")}>
         <div className="flex flex-wrap gap-2">
-          <Button asChild><Link href="/admin/exams/new?type=MCQ"><PenLine /> New MCQ</Link></Button>
-          <Button variant="outline" asChild><Link href="/admin/exams/new?type=ESSAY"><ClipboardList /> New essay paper</Link></Button>
-          <Button variant="outline" asChild><Link href="/admin/exams/new?type=SHEET"><ListChecks /> New answer sheet</Link></Button>
+          <Button asChild><Link href="/admin/exams/new?type=MCQ"><PenLine /> {tr("New MCQ")}</Link></Button>
+          <Button variant="outline" asChild><Link href="/admin/exams/new?type=ESSAY"><ClipboardList /> {tr("New essay paper")}</Link></Button>
+          <Button variant="outline" asChild><Link href="/admin/exams/new?type=SHEET"><ListChecks /> {tr("New answer sheet")}</Link></Button>
         </div>
       </PageHeader>
       {exams.length === 0 ? (
-        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">No exams yet.</p>
+        <p className="rounded-2xl border border-dashed bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">{tr("No exams yet.")}</p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
           {exams.map((e) => (
@@ -35,18 +37,18 @@ export default async function AdminExamsPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{e.title}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <Badge variant="secondary">{e.type === "ESSAY" ? `Essay · ${e.totalMarks} marks` : `${EXAM_TYPE_LABELS[e.type]} · ${e.questionCount} Q · ${e.durationMinutes} min`}</Badge>
-                  {e.visibility === "PUBLIC" ? <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">Free</Badge> : <span>{audienceLabel(e)}</span>}
-                  {e.opensAt && e.closesAt && <span>· {dateTimeLabel(e.opensAt)} to {dateTimeLabel(e.closesAt)}</span>}
-                  {e.missingKey > 0 && <Link href={`/admin/exams/${e.id}`} className="font-medium text-destructive hover:underline">· answer key not complete</Link>}
-                  {!e.isPublished && <span>· draft</span>}
-                  <span>· {e.attempts} attempt{e.attempts === 1 ? "" : "s"}</span>
-                  {e.averagePercent !== null && <span>· avg {e.averagePercent}%</span>}
+                  <Badge variant="secondary">{e.type === "ESSAY" ? `${tr("Essay")} · ${tr("{n} marks", { n: e.totalMarks })}` : `${tr(EXAM_TYPE_LABELS[e.type])} · ${tr("{n} Q", { n: e.questionCount })} · ${tr("{n} min", { n: e.durationMinutes })}`}</Badge>
+                  {e.visibility === "PUBLIC" ? <Badge className="bg-highlight/25 text-highlight-foreground hover:bg-highlight/25">{tr("Free")}</Badge> : <span>{audienceLabel(e, tr)}</span>}
+                  {e.opensAt && e.closesAt && <span>· {tr("{from} to {to}", { from: dateTimeLabel(e.opensAt, tr.lang), to: dateTimeLabel(e.closesAt, tr.lang) })}</span>}
+                  {e.missingKey > 0 && <Link href={`/admin/exams/${e.id}`} className="font-medium text-destructive hover:underline">· {tr("answer key not complete")}</Link>}
+                  {!e.isPublished && <span>· {tr("draft")}</span>}
+                  <span>· {tr(e.attempts === 1 ? "{n} attempt" : "{n} attempts", { n: e.attempts })}</span>
+                  {e.averagePercent !== null && <span>· {tr("avg {n}%", { n: e.averagePercent })}</span>}
                   {e.toMark > 0 && (
-                    <Link href={`/admin/submissions?exam=${e.id}`} className="font-medium text-primary hover:underline">· {e.toMark} to mark</Link>
+                    <Link href={`/admin/submissions?exam=${e.id}`} className="font-medium text-primary hover:underline">· {tr("{n} to mark", { n: e.toMark })}</Link>
                   )}
                   {(e.type === "SHEET" || e.hasWritten) && e.averagePercent !== null && (
-                    <Link href={`/admin/submissions?status=GRADED&exam=${e.id}`} className="font-medium text-primary hover:underline">· results</Link>
+                    <Link href={`/admin/submissions?status=GRADED&exam=${e.id}`} className="font-medium text-primary hover:underline">· {tr("results")}</Link>
                   )}
                 </div>
               </div>

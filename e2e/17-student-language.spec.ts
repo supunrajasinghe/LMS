@@ -35,15 +35,6 @@ test("a new device takes the account's language; a device with its own keeps it"
   expect(await saved()).toBe("si");
 });
 
-test("the teacher area stays English after the public pages were read in Sinhala", async ({ browser }) => {
-  const teacher = await browser.newContext({ storageState: "e2e/.auth/teacher.json" });
-  await teacher.addCookies([{ name: "lms_lang", value: "si", url: test.info().project.use.baseURL! }]);
-  const page = await teacher.newPage();
-  await page.goto("/admin");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
-});
-
 test("the app reads and sets it", async ({ request }) => {
   const { data } = await (await request.post("/api/v1/auth/sign-in", { data: { identifier: STUDENT.mobile, password: PASSWORD } })).json();
   const headers = { Authorization: `Bearer ${data.token}` };

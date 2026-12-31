@@ -38,6 +38,7 @@ matter (plan 0001, D-36):
 | `15-public-sinhala.spec.ts` | Public pages in Sinhala, the choice carried to sign-in, no sideways scrolling on a small phone |
 | `16-sinhala-settings.spec.ts` | Sinhala boxes in Settings, and the English fallback on the home page |
 | `17-student-language.spec.ts` | Tab titles, `<html lang>`, the language on the account, a new device, the app's route |
+| `18-teacher-sinhala.spec.ts` | Every teacher page without English sentences, the switch, form messages, ready-made reasons in each reader's language |
 
 ### What it runs against
 

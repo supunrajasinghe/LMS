@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize, RotateCcw, RotateCw, ZoomIn, ZoomO
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTr } from "@/lib/i18n/admin-client";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 
@@ -13,6 +14,7 @@ const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
  * page arrows (← →). Rotation is remembered per page.
  */
 export function PhotoViewer({ urls }: { urls: string[] }) {
+  const tr = useTr();
   const [page, setPage] = useState(0);
   const [zoomIdx, setZoomIdx] = useState(2);
   const [rotation, setRotation] = useState<Record<number, number>>({});
@@ -38,23 +40,23 @@ export function PhotoViewer({ urls }: { urls: string[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [page, urls.length]);
 
-  if (urls.length === 0) return <p className="text-sm text-muted-foreground">No pages.</p>;
+  if (urls.length === 0) return <p className="text-sm text-muted-foreground">{tr("No pages.")}</p>;
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border bg-card">
       <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
-        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0} aria-label="Previous page"><ChevronLeft /></Button>
-        <span className="min-w-20 text-center text-sm tabular-nums">Page {page + 1} / {urls.length}</span>
-        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p + 1)} disabled={page === urls.length - 1} aria-label="Next page"><ChevronRight /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0} aria-label={tr("Previous page")}><ChevronLeft /></Button>
+        <span className="min-w-20 text-center text-sm tabular-nums">{tr("Page {n} / {total}", { n: page + 1, total: urls.length })}</span>
+        <Button variant="ghost" size="icon-sm" onClick={() => setPage((p) => p + 1)} disabled={page === urls.length - 1} aria-label={tr("Next page")}><ChevronRight /></Button>
         <span className="mx-1 h-5 w-px bg-border" />
-        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(-1)} disabled={zoomIdx === 0} aria-label="Zoom out"><ZoomOut /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(-1)} disabled={zoomIdx === 0} aria-label={tr("Zoom out")}><ZoomOut /></Button>
         <span className="w-12 text-center text-sm tabular-nums">{Math.round(zoom * 100)}%</span>
-        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(1)} disabled={zoomIdx === ZOOMS.length - 1} aria-label="Zoom in"><ZoomIn /></Button>
-        <Button variant="ghost" size="icon-sm" onClick={() => setZoomIdx(2)} aria-label="Fit"><Maximize /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => zoomBy(1)} disabled={zoomIdx === ZOOMS.length - 1} aria-label={tr("Zoom in")}><ZoomIn /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => setZoomIdx(2)} aria-label={tr("Fit")}><Maximize /></Button>
         <span className="mx-1 h-5 w-px bg-border" />
-        <Button variant="ghost" size="icon-sm" onClick={() => rotate(-90)} aria-label="Rotate left"><RotateCcw /></Button>
-        <Button variant="ghost" size="icon-sm" onClick={() => rotate(90)} aria-label="Rotate right"><RotateCw /></Button>
-        <a href={urls[page]} target="_blank" rel="noreferrer" className="ml-auto px-2 text-xs text-primary hover:underline">Open original</a>
+        <Button variant="ghost" size="icon-sm" onClick={() => rotate(-90)} aria-label={tr("Rotate left")}><RotateCcw /></Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => rotate(90)} aria-label={tr("Rotate right")}><RotateCw /></Button>
+        <a href={urls[page]} target="_blank" rel="noreferrer" className="ml-auto px-2 text-xs text-primary hover:underline">{tr("Open original")}</a>
       </div>
 
       <div
@@ -84,7 +86,7 @@ export function PhotoViewer({ urls }: { urls: string[] }) {
           <img
             key={urls[page]}
             src={urls[page]}
-            alt={`Answer page ${page + 1}`}
+            alt={tr("Answer page {n}", { n: page + 1 })}
             draggable={false}
             className="max-w-full select-none shadow-md transition-transform"
             style={{ transform: `rotate(${rot}deg)`, maxHeight: sideways ? undefined : `calc(${zoom} * (70vh - 2rem))`, maxWidth: sideways ? `calc(${zoom} * (70vh - 2rem))` : "100%" }}
@@ -95,14 +97,14 @@ export function PhotoViewer({ urls }: { urls: string[] }) {
       {urls.length > 1 && (
         <div className="flex gap-2 overflow-x-auto border-t p-2">
           {urls.map((u, i) => (
-            <button key={u} type="button" onClick={() => setPage(i)} className={cn("shrink-0 overflow-hidden rounded-md border-2", i === page ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")} aria-label={`Show page ${i + 1}`}>
+            <button key={u} type="button" onClick={() => setPage(i)} className={cn("shrink-0 overflow-hidden rounded-md border-2", i === page ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")} aria-label={tr("Show page {n}", { n: i + 1 })}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt="" className="h-16 w-12 object-cover" />
             </button>
           ))}
         </div>
       )}
-      <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">Keys: + / − zoom · 0 fit · R rotate · ← → pages · drag to move</p>
+      <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">{tr("Keys: + / − zoom · 0 fit · R rotate · ← → pages · drag to move")}</p>
     </div>
   );
 }
